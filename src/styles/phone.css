@@ -1,0 +1,34 @@
+/* Changes for phones and upright tablets. Must load last. */
+/* src/core/screens.js uses the same condition. */
+@media (max-width: 760px), (max-width: 900px) and (orientation: portrait) {
+  /* Most screens fill the phone. Route and Pick on map are a sheet below the map. */
+  #panel { inset: 0; width: auto; border-radius: 0; box-shadow: none; }
+  .screen { padding-top: calc(22px + env(safe-area-inset-top)); padding-bottom: calc(18px + env(safe-area-inset-bottom)); }
+  #tabs { margin-top: auto; }
+  body:is([data-screen='route'], [data-screen='pick']) #panel { top: auto; bottom: 0; max-height: calc(100dvh - 150px); background: var(--panel); border-radius: 20px 20px 0 0; box-shadow: var(--shadow); }
+  :is(#route, #pick).screen { gap: 10px; padding: 14px 14px calc(14px + env(safe-area-inset-bottom)); }
+  #trip-places { position: fixed; top: calc(12px + env(safe-area-inset-top)); left: 12px; right: 12px; box-shadow: var(--shadow); }
+  #summary { gap: 9px; }
+  #cards { gap: 8px; }
+  .tag span { display: none; } /* the time is in the card */
+
+  body:not(.navigating) #tools { top: auto; bottom: calc(var(--sheet) + 12px); right: 12px; flex-direction: column; }
+  body:not(:is([data-screen='route'], [data-screen='pick'], [data-screen='ride'])) #tools { display: none; }
+  #map-picker { inset: auto 12px calc(12px + env(safe-area-inset-bottom)); width: auto; }
+  .maplibregl-ctrl-bottom-left { bottom: var(--sheet); max-width: calc(100vw - 80px); }
+  .maplibregl-ctrl-bottom-right { display: none; }
+  body.navigating .maplibregl-ctrl-bottom-left { left: 88px; }
+  #sign { top: calc(12px + env(safe-area-inset-top)); }
+}
+/* Short screens, such as a phone held sideways. */
+@media (max-height: 520px) {
+  #sign { left: 14px; width: 44vw; transform: none; padding: 10px 16px; }
+  #sign .icon { width: 40px; height: 40px; }
+  #sign-distance { font-size: 26px; }
+  #sign-text { font-size: 15px; }
+  #trip { left: 14px; width: 44vw; transform: none; gap: 9px; padding: 12px 14px; }
+  #trip-saving { display: none; }
+  #speed { left: calc(100% + 12px); bottom: 0; }
+  body.navigating #tools { right: 14px; bottom: 40px; gap: 8px; }
+  body.navigating .maplibregl-ctrl-bottom-left { left: calc(44vw + 110px); bottom: 0; }
+}

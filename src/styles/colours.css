@@ -1,0 +1,29 @@
+/* Every colour in the app. Change one here and it changes everywhere. */
+:root {
+  color-scheme: light;
+  --ground: #e6eaf0;
+  --panel: #ffffff;
+  --soft: #eef1f7;
+  --ink: #14233f;
+  --muted: #5a6579;
+  --line: #ccd4e0;
+  --main: #12325a;       /* main buttons */
+  --on-main: #ffffff;
+  --switch: #d5dbe7;
+  --route: #e8590c;      /* the easy route */
+  --route-edge: #ffffff;
+  --route-text: #b8440a;
+  --route-tint: #fff1e8;
+  --fast: #3d4f9f;       /* the fast route */
+  --fast-tint: #edf0fa;
+  --start: #17693f;
+  --arrival: #ad2424;
+  --here: #1a73e8;       /* the My location dot */
+  --clear: #38a57d;      /* traffic */
+  --slow: #ffc928;
+  --jam: #a80f2c;
+  --unknown: #a5a8b3;
+  --error: #ad2424;
+  --shadow: 0 2px 12px rgb(20 35 63 / .16);
+  --round: 14px;
+}

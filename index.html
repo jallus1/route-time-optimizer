@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Daggara: the shortest way there</title>
+<meta name="description" content="Find and follow the shortest bike or car route, and see how many kilometres you save.">
+<meta name="theme-color" content="#e6eaf0">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="assets/icons/icon-192.png">
+<link rel="apple-touch-icon" href="assets/icons/icon-180.png">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Telugu:wght@400..800&display=swap">
+<link rel="stylesheet" href="assets/maplibre/maplibre-gl.css">
+<link rel="stylesheet" href="src/styles/colours.css">
+<link rel="stylesheet" href="src/styles/base.css">
+<link rel="stylesheet" href="src/styles/screens.css">
+<link rel="stylesheet" href="src/styles/route.css">
+<link rel="stylesheet" href="src/styles/map.css">
+<link rel="stylesheet" href="src/styles/ride.css">
+<link rel="stylesheet" href="src/styles/phone.css">
+</head>
+<body data-screen="home">
+<!-- The app's icons, used below and in src/core/dom.js -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-go" viewBox="0 0 24 24"><path fill="currentColor" d="M19.500 4.500 4.500 11l6.500 2 2 6.500z"/></symbol>
+  <symbol id="i-flag" viewBox="0 0 24 24"><path fill="currentColor" d="M7 4.500h10.500l-2.500 4 2.500 4H7z"/><path d="M7 4v16.500"/></symbol>
+  <symbol id="i-swap" viewBox="0 0 24 24"><path d="M8 4v15m0 0-3-3m3 3 3-3M16 20V5m0 0-3 3m3-3 3 3"/></symbol>
+  <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 4 8.500 4.700L12 13.400 3.500 8.700zM3.500 13.500l8.500 4.700 8.500-4.700"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></symbol>
+  <symbol id="i-next" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+  <symbol id="i-sound" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zM16.500 9a4 4 0 0 1 0 6"/></symbol>
+  <symbol id="i-muted" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zM16.500 9.500l5 5M21.500 9.500l-5 5"/></symbol>
+  <symbol id="i-locate" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="1.5"/><path d="M12 2v3.500M12 18.500V22M2 12h3.500M18.500 12H22"/></symbol>
+  <symbol id="i-centre" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.500"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></symbol>
+  <symbol id="i-straight" viewBox="0 0 24 24"><path d="M12 20V5m0 0-5 5m5-5 5 5"/></symbol>
+  <symbol id="i-left" viewBox="0 0 24 24"><path d="M20 20v-7a3 3 0 0 0-3-3H5m0 0 5-5m-5 5 5 5"/></symbol>
+  <symbol id="i-right" viewBox="0 0 24 24"><path d="M4 20v-7a3 3 0 0 1 3-3h12m0 0-5-5m5 5-5 5"/></symbol>
+  <symbol id="i-slight-left" viewBox="0 0 24 24"><path d="M15 21v-6L6 6m0 0v7m0-7h7"/></symbol>
+  <symbol id="i-slight-right" viewBox="0 0 24 24"><path d="M9 21v-6l9-9m0 0v7m0-7h-7"/></symbol>
+  <symbol id="i-uturn-left" viewBox="0 0 24 24"><path d="M18 21v-9a5.500 5.500 0 0 0-11 0v4m0 0-3.500-3.500M7 16l3.500-3.500"/></symbol>
+  <symbol id="i-uturn-right" viewBox="0 0 24 24"><path d="M6 21v-9a5.500 5.500 0 0 1 11 0v4m0 0 3.500-3.500M17 16l-3.500-3.500"/></symbol>
+  <symbol id="i-round" viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2.500-5.400M17 2.500v4.500h-4.500"/></symbol>
+  <symbol id="i-place" viewBox="0 0 24 24"><path d="M12 21s-6.500-6-6.500-11a6.500 6.500 0 0 1 13 0c0 5-6.500 11-6.500 11z"/><circle cx="12" cy="10" r="2"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.500 4.500"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11.500 12 4.500l8 7M6 10v9.500h12V10M10 19.500v-5.500h4v5.500"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-map" viewBox="0 0 24 24"><path d="M3.500 6.500 9 4.500l6 2 5.500-2v13l-5.500 2-6-2-5.500 2zM9 4.500v13M15 6.500v13"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M5.500 20v-8M12 20V4M18.500 20v-5"/></symbol>
+</svg>
+
+<div id="map" aria-label="Route map"></div>
+
+<!-- One section for each screen. src/core/screens.js shows one at a time. -->
+<main id="panel">
+  <section id="home" class="screen">
+    <p class="brand">Daggara <span lang="te">దగ్గర</span></p>
+    <h1>Where are you going?</h1>
+    <button type="button" id="open-search"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>Search for a place</button>
+    <p class="status" role="status"></p>
+    <div id="regular" hidden>
+      <h2>Your regular trip</h2>
+      <button type="button" id="regular-trip"></button>
+    </div>
+    <div class="heading"><h2>Your places</h2><button type="button" id="edit-places" aria-pressed="false">Edit</button></div>
+    <div class="rows" data-places></div>
+    <button type="button" id="setup" popovertarget="map-picker" hidden>Turn on live traffic and better address search</button>
+  </section>
+
+  <section id="search" class="screen" hidden>
+    <header><button type="button" class="back" aria-label="Back"><svg class="icon" aria-hidden="true"><use href="#i-back"/></svg></button><h1>New route</h1></header>
+    <form id="places" autocomplete="off">
+      <div class="field">
+        <span class="dot start"><svg class="icon" aria-hidden="true"><use href="#i-go"/></svg></span>
+        <div>
+          <label for="from">Start</label>
+          <input id="from" placeholder="Where are you starting?" role="combobox" aria-expanded="false" aria-controls="from-list" aria-autocomplete="list">
+        </div>
+        <ul id="from-list" role="listbox" aria-label="Start choices" hidden></ul>
+      </div>
+      <div class="field">
+        <span class="dot end"><svg class="icon" aria-hidden="true"><use href="#i-flag"/></svg></span>
+        <div>
+          <label for="to">End</label>
+          <input id="to" placeholder="Where are you going?" role="combobox" aria-expanded="false" aria-controls="to-list" aria-autocomplete="list">
+        </div>
+        <ul id="to-list" role="listbox" aria-label="End choices" hidden></ul>
+      </div>
+      <button type="button" id="swap" aria-label="Swap start and end"><svg class="icon" aria-hidden="true"><use href="#i-swap"/></svg></button>
+    </form>
+    <p class="status" role="status"></p>
+    <div class="pair">
+      <button type="button" id="use-location"><svg class="icon" aria-hidden="true"><use href="#i-locate"/></svg>My location</button>
+      <button type="button" data-pick><svg class="icon" aria-hidden="true"><use href="#i-map"/></svg>Pick on map</button>
+    </div>
+    <h2 id="prefer-label">Show me first</h2>
+    <div class="switch" role="group" aria-labelledby="prefer-label">
+      <button type="button" data-prefer="km" aria-pressed="true">Fewest km</button>
+      <button type="button" data-prefer="time" aria-pressed="false">Least time</button>
+    </div>
+    <h2>Saved places</h2>
+    <div class="rows" data-places></div>
+    <button type="button" id="find" class="primary">Find routes</button>
+  </section>
+
+  <section id="add" class="screen" hidden>
+    <header><button type="button" class="back" aria-label="Back"><svg class="icon" aria-hidden="true"><use href="#i-back"/></svg></button><h1>Add a place</h1></header>
+    <form id="add-form" autocomplete="off">
+      <div class="field">
+        <span class="dot plain"><svg class="icon" aria-hidden="true"><use href="#i-place"/></svg></span>
+        <div>
+          <label for="adding">Address</label>
+          <input id="adding" placeholder="Search for the address" role="combobox" aria-expanded="false" aria-controls="adding-list" aria-autocomplete="list">
+        </div>
+        <ul id="adding-list" role="listbox" aria-label="Address choices" hidden></ul>
+      </div>
+      <div class="field">
+        <span class="dot plain"><svg class="icon" aria-hidden="true"><use href="#i-home"/></svg></span>
+        <div>
+          <label for="adding-name">Name</label>
+          <input id="adding-name" placeholder="Home, office, gym…" maxlength="60">
+        </div>
+      </div>
+    </form>
+    <p class="status" role="status"></p>
+    <div class="pair"><button type="button" data-pick><svg class="icon" aria-hidden="true"><use href="#i-map"/></svg>Pick on map</button></div>
+    <p class="note">Saved only on this device.</p>
+    <button type="submit" form="add-form" class="primary">Save place</button>
+  </section>
+
+  <section id="pick" class="screen" hidden>
+    <h2 id="pick-words"></h2>
+    <button type="button" class="back wide">Cancel</button>
+  </section>
+
+  <section id="route" class="screen" hidden>
+    <div id="trip-places">
+      <p><span class="dot start"><svg class="icon" aria-hidden="true"><use href="#i-go"/></svg></span><span id="from-name"></span></p>
+      <p><span class="dot end"><svg class="icon" aria-hidden="true"><use href="#i-flag"/></svg></span><span id="to-name"></span></p>
+      <button type="button" id="edit">Edit</button>
+    </div>
+    <p class="status" role="status"></p>
+    <div id="vehicles" role="group" aria-label="Bike or car" hidden>
+      <button type="button" data-vehicle="bike" aria-pressed="false"><img src="assets/vehicles/bike-side.png" alt="" width="70" height="60"><span>Bike</span><strong></strong><small></small></button>
+      <button type="button" data-vehicle="car" aria-pressed="false"><img src="assets/vehicles/car-side.png" alt="" width="90" height="50"><span>Car</span><strong></strong><small></small></button>
+    </div>
+    <div id="summary" hidden>
+      <div id="cards" role="group" aria-label="Easy or fast route"></div>
+      <p id="saving"></p>
+      <div id="traffic-bar" hidden><div class="bar" role="img"></div><p></p></div>
+      <button type="button" id="navigate" class="primary">Start easy route</button>
+      <button type="button" id="more" aria-expanded="false" aria-controls="extra">More options</button>
+    </div>
+    <div id="extra" hidden>
+      <label id="toll-option" class="check" hidden><input type="checkbox" id="avoid-tolls"> Avoid tolls</label>
+      <div id="other-ways"><h2>Other ways</h2><div id="routes"></div></div>
+      <details>
+        <summary>Directions</summary>
+        <ol id="steps"></ol>
+      </details>
+      <button type="button" id="share" class="wide">Copy trip link</button>
+      <p id="note" class="note"></p>
+    </div>
+  </section>
+
+  <section id="arrived" class="screen" hidden>
+    <header><span class="dot end big"><svg class="icon" aria-hidden="true"><use href="#i-flag"/></svg></span><div><h1>You have arrived</h1><p id="arrived-at"></p></div></header>
+    <div class="box">
+      <p id="saved-big" class="big-number"></p>
+      <div id="arrived-bars"></div>
+    </div>
+    <div class="pair">
+      <div class="box"><strong id="arrived-km"></strong><span>Distance</span></div>
+      <div class="box"><strong id="arrived-time"></strong><span>Time</span></div>
+    </div>
+    <h2 id="road-label">How was the road?</h2>
+    <div class="three" role="group" aria-labelledby="road-label">
+      <button type="button" data-road="Good" aria-pressed="false">Good</button>
+      <button type="button" data-road="Traffic" aria-pressed="false">Traffic</button>
+      <button type="button" data-road="Bad road" aria-pressed="false">Bad road</button>
+    </div>
+    <button type="button" id="save-trip" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-place"/></svg><span></span></button>
+    <button type="button" id="done" class="primary">Done</button>
+  </section>
+
+  <section id="trips" class="screen" hidden>
+    <h1>Your trips</h1>
+    <p class="status" role="status"></p>
+    <div class="box">
+      <p>Saved this week</p>
+      <p id="week-total" class="big-number"></p>
+      <ol id="week"></ol>
+    </div>
+    <h2>Recent</h2>
+    <div id="recent" class="rows"></div>
+  </section>
+
+  <nav id="tabs" aria-label="Main">
+    <button type="button" data-go="home"><svg class="icon" aria-hidden="true"><use href="#i-home"/></svg>Home</button>
+    <button type="button" data-go="search"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>New route</button>
+    <button type="button" data-go="trips"><svg class="icon" aria-hidden="true"><use href="#i-chart"/></svg>Trips</button>
+  </nav>
+</main>
+
+<!-- Buttons on the map -->
+<div id="tools">
+  <button type="button" id="recentre" hidden><svg class="icon" aria-hidden="true"><use href="#i-centre"/></svg>Recentre</button>
+  <button type="button" id="mute" aria-pressed="false" aria-label="Mute voice"><svg class="icon" aria-hidden="true"><use href="#i-sound"/></svg></button>
+  <button type="button" id="locate" aria-pressed="false" aria-label="Show where I am"><svg class="icon" aria-hidden="true"><use href="#i-locate"/></svg></button>
+  <button type="button" id="view" aria-pressed="false" aria-label="3D view">3D</button>
+  <button type="button" id="layers" popovertarget="map-picker" aria-label="Map style and traffic"><svg class="icon" aria-hidden="true"><use href="#i-layers"/></svg></button>
+</div>
+
+<div id="map-picker" popover aria-label="Map style and traffic">
+  <h2 id="look-label">Map</h2>
+  <div class="looks" role="group" aria-labelledby="look-label">
+    <button type="button" data-look="clean" aria-pressed="true"><svg viewBox="0 0 96 56" aria-hidden="true"><path fill="#e2e9ef" d="M0 0h96v56H0z"/><path fill="#cde6c6" d="M60 0h36v26H70z"/><path fill="#b3d8f0" d="M0 34c14-6 20 4 30 8s10 14 6 14H0z"/><path fill="none" stroke="#ffffff" stroke-width="3" d="M0 14h58M22 0v40M44 0v56M44 38h52"/><path fill="none" stroke="#ffffff" stroke-width="5" d="M4 56 64 18 96 12"/></svg>Clean</button>
+    <button type="button" data-look="colourful" aria-pressed="false"><svg viewBox="0 0 96 56" aria-hidden="true"><path fill="#f8f4f0" d="M0 0h96v56H0z"/><path fill="#c5e3a8" d="M60 0h36v26H70z"/><path fill="#9ebdff" d="M0 34c14-6 20 4 30 8s10 14 6 14H0z"/><path fill="none" stroke="#ffffff" stroke-width="3" d="M0 14h58M22 0v40M44 0v56M44 38h52"/><path fill="none" stroke="#ffc56b" stroke-width="5" d="M4 56 64 18 96 12"/></svg>Colourful</button>
+    <button type="button" data-look="satellite" aria-pressed="false"><svg viewBox="0 0 96 56" aria-hidden="true"><path fill="#5d6a4c" d="M0 0h96v56H0z"/><path fill="#3f5237" d="M58 0h38v28L70 24zM0 40l26-8 10 24H0z"/><path fill="#c9c2b4" d="M8 6h12v9H8zM26 4h10v12H26zM10 20h9v8h-9zM50 42h14v9H50zM72 36h12v14H72zM30 24h9v7h-9z"/><path fill="none" stroke="#9b9a94" stroke-width="5" d="M4 56 64 18 96 12"/><path fill="none" stroke="#8a8982" stroke-width="2.500" d="M44 0v56"/></svg>Satellite</button>
+  </div>
+  <div id="traffic-option" hidden>
+    <label class="check"><input type="checkbox" id="show-traffic"> Live traffic</label>
+    <p id="legend"><span class="clear">Clear</span><span class="slow">Slow</span><span class="jam">Jam</span></p>
+  </div>
+  <form id="key-form">
+    <label for="key">TomTom key, for live traffic and better address search</label>
+    <div class="key-row"><input id="key" type="password" autocomplete="off" placeholder="Paste your key"><button>Save</button></div>
+    <p class="note">Kept only on this device. Free from <a href="https://my.tomtom.com/keys" target="_blank" rel="noopener">my.tomtom.com/keys</a>.</p>
+  </form>
+  <button type="button" id="forget-key" hidden>Remove my TomTom key from this device</button>
+</div>
+
+<!-- Shown only during a ride -->
+<div id="sign" hidden>
+  <svg class="icon" aria-hidden="true"><use id="sign-arrow" href="#i-place"/></svg>
+  <div>
+    <div id="sign-distance"></div>
+    <div id="sign-text"></div>
+  </div>
+</div>
+<section id="trip" aria-label="Your ride" hidden>
+  <div id="speed" hidden><strong></strong>km/h</div>
+  <div>
+    <div id="trip-main"></div>
+    <div id="trip-detail"></div>
+  </div>
+  <div id="trip-progress" role="progressbar" aria-label="Trip done" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><b id="trip-done"></b><i id="trip-here"></i></div>
+  <div id="trip-saving" hidden><strong></strong><span></span></div>
+  <div class="pair">
+    <button type="button" id="change">Change route</button>
+    <button type="button" id="end" class="primary">End ride</button>
+  </div>
+</section>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>

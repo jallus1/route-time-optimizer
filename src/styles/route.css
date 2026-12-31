@@ -1,0 +1,50 @@
+/* The Route screen: both places, bike or car, and the route cards. */
+body:is([data-screen='route'], [data-screen='pick']) #panel { bottom: auto; max-height: calc(100dvh - 40px); }
+#route { padding-top: 14px; }
+
+#trip-places { position: relative; display: grid; gap: 6px; padding: 12px 80px 12px 14px; border: 1px solid var(--line); border-radius: var(--round); background: var(--panel); }
+#trip-places p { display: flex; align-items: center; gap: 10px; min-width: 0; font-weight: 700; }
+#trip-places p > span:last-child { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+#trip-places .dot { width: 24px; height: 24px; }
+#trip-places .dot .icon { width: 14px; height: 14px; }
+#edit { position: absolute; right: 8px; top: 50%; min-width: 56px; height: 46px; margin-top: -23px; border: 0; border-radius: 12px; background: var(--soft); font-weight: 700; }
+
+#vehicles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+#vehicles button { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 2px 8px; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--round); background: var(--panel); text-align: left; font-weight: 600; font-variant-numeric: tabular-nums; }
+#vehicles img { width: auto; height: 46px; margin: -4px 0; }
+#vehicles strong, #vehicles small { grid-column: 1 / -1; }
+#vehicles strong { font-size: 20px; line-height: 1.25; }
+#vehicles small { font-size: 14px; font-weight: 400; color: var(--muted); }
+#vehicles [aria-pressed='true'] { border-color: var(--main); box-shadow: inset 0 0 0 1px var(--main); }
+/* Once chosen, the cards say the distance, so the buttons shrink to one line. */
+.has-route #vehicles button { grid-template-columns: auto auto 1fr; min-height: 44px; padding: 5px 12px; }
+.has-route #vehicles img { height: 32px; margin: -3px 0; }
+.has-route #vehicles strong { display: none; }
+.has-route #vehicles small { grid-column: auto; text-align: right; }
+
+/* The bar in each card is its length beside the longest one. */
+#summary, #extra, #other-ways { display: grid; gap: 12px; }
+#cards, #routes { display: grid; gap: 10px; }
+.card { --mark: var(--unknown); --fill: var(--soft); display: grid; grid-template-columns: auto 1fr auto; align-items: baseline; gap: 6px 8px; width: 100%; padding: 10px 12px 12px; border: 1px solid var(--line); border-radius: var(--round); background: var(--panel); text-align: left; font-variant-numeric: tabular-nums; }
+.card:is(.easy, .best) { --mark: var(--route); --fill: var(--route-tint); }
+.card:is(.fast, .next) { --mark: var(--fast); --fill: var(--fast-tint); }
+.card[aria-pressed='true'] { border-color: var(--mark); box-shadow: inset 0 0 0 1px var(--mark); background: var(--fill); }
+.card strong, .card b { font-size: 18px; white-space: nowrap; }
+.card span { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--muted); }
+.card i { grid-column: 1 / -1; height: 7px; min-width: 12px; border-radius: 4px; background: var(--mark); }
+.card small { grid-column: 1 / -1; font-size: 14px; color: var(--muted); }
+#saving:empty { display: none; }
+
+/* The whole trip as one bar, coloured by traffic */
+#traffic-bar { display: grid; gap: 4px; }
+#traffic-bar p { font-size: 14px; color: var(--muted); }
+.bar { display: flex; gap: 2px; height: 7px; overflow: hidden; border-radius: 4px; }
+.bar span { min-width: 3px; background: var(--clear); }
+.bar .slow { background: var(--slow); }
+.bar .jam { background: var(--jam); }
+.bar .unknown { background: var(--unknown); }
+
+#more { min-height: 44px; margin: -6px 0; border: 0; background: none; font-weight: 600; }
+summary { padding: 10px 0; font-weight: 700; cursor: pointer; }
+#steps button { display: grid; grid-template-columns: 24px 1fr auto; align-items: center; gap: 12px; width: 100%; min-height: 48px; padding: 9px 4px; border: 0; border-top: 1px solid var(--line); background: none; text-align: left; font-size: 15px; }
+#steps small { font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; }

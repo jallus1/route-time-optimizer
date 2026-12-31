@@ -1,0 +1,82 @@
+/* Home, New route, Add a place, Arrived and Trips. */
+#panel { position: fixed; z-index: 2; inset: 20px auto 20px 20px; width: 400px; display: flex; flex-direction: column; overflow-y: auto; scrollbar-width: thin; background: var(--ground); border-radius: 22px; box-shadow: var(--shadow); }
+.screen { flex: 1 0 auto; display: flex; flex-direction: column; gap: 14px; padding: 22px 16px 16px; }
+.screen > .primary:last-child { margin-top: auto; }
+.screen > header { display: flex; align-items: center; gap: 14px; }
+.screen h2 { margin-top: 6px; }
+.back:not(.wide) { display: grid; place-items: center; width: 44px; height: 44px; margin: -8px -4px -8px -10px; padding: 0; border: 0; border-radius: 50%; background: none; }
+.status { color: var(--muted); }
+.status:empty { display: none; }
+.status.error { color: var(--error); }
+
+#tabs { position: sticky; bottom: 0; display: grid; grid-template-columns: repeat(3, 1fr); padding: 6px 0 calc(8px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); background: var(--panel); }
+#tabs button { display: grid; justify-items: center; gap: 2px; min-height: 48px; padding: 4px; border: 0; background: none; font-size: 14px; font-weight: 600; }
+#tabs [aria-current] { color: var(--route-text); }
+body:not([data-screen='home'], [data-screen='trips']) #tabs { display: none; }
+
+/* Home */
+.brand { font-size: 19px; font-weight: 700; }
+.brand span { font-weight: 500; }
+#open-search { display: flex; align-items: center; gap: 12px; min-height: 54px; padding: 0 16px; border: 1px solid var(--line); border-radius: var(--round); background: var(--panel); color: var(--muted); font-size: 17px; }
+#open-search .icon { color: var(--route-text); }
+.heading { display: flex; align-items: center; justify-content: space-between; }
+.heading button { min-width: 48px; min-height: 40px; margin: -4px -8px -8px 0; border: 0; background: none; color: var(--route-text); font-weight: 600; }
+#setup { min-height: 48px; padding: 8px 16px; border: 1px dashed var(--muted); border-radius: var(--round); background: none; font-weight: 600; }
+#regular { display: grid; gap: 12px; }
+#regular-trip { display: grid; grid-template-columns: 128px 1fr; width: 100%; min-height: 196px; padding: 0; overflow: hidden; border: 1px solid var(--line); border-radius: var(--round); background: var(--panel); text-align: left; }
+#regular-trip .words { display: flex; flex-direction: column; gap: 4px; padding: 14px; overflow-wrap: anywhere; }
+#regular-trip .big-number { font-size: 32px; margin-top: 6px; }
+#regular-trip .last { margin-top: auto; }
+.trip-picture { width: 128px; height: 100%; background: var(--soft); }
+.trip-picture polyline { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.trip-picture .mine { stroke: var(--route); stroke-width: 5; }
+.trip-picture .rival { stroke: var(--fast); stroke-width: 3.5; }
+.trip-picture circle { stroke: #fff; stroke-width: 2; fill: var(--start); }
+.trip-picture .end { fill: var(--arrival); }
+
+/* New route and Add a place */
+#places { position: relative; padding-right: 64px; }
+.field { position: relative; display: flex; align-items: center; gap: 12px; min-height: 60px; margin-left: 14px; }
+.field + .field > div { border-top: 1px solid var(--line); }
+.field > div { flex: 1; min-width: 0; padding: 8px 0; }
+.field label { display: block; font-size: 14px; line-height: 1.2; color: var(--muted); }
+/* 16px or more stops iPhones and iPads from zooming in when the field is tapped. */
+.field input { width: 100%; padding: 1px 0; border: 0; outline: 0; background: none; font-size: 17px; font-weight: 600; text-overflow: ellipsis; }
+.field input::placeholder { color: var(--muted); opacity: 1; font-weight: 400; }
+.field:focus-within label { color: var(--route-text); font-weight: 600; }
+#swap { position: absolute; right: 10px; top: 50%; display: grid; place-items: center; width: 46px; height: 46px; margin-top: -23px; padding: 0; border: 0; border-radius: 12px; background: var(--soft); }
+.field ul { position: absolute; z-index: 3; top: calc(100% + 4px); left: -14px; right: -64px; max-height: 46dvh; margin: 0; padding: 6px; overflow-y: auto; list-style: none; background: var(--panel); border: 1px solid var(--line); border-radius: var(--round); box-shadow: 0 10px 30px rgb(20 35 63 / .25); }
+#add-form .field ul { right: 0; }
+.field li { padding: 11px 12px; border-radius: 10px; cursor: pointer; font-weight: 600; overflow-wrap: anywhere; }
+.field li small { display: block; font-size: 14px; font-weight: 400; color: var(--muted); }
+.field li[aria-selected='true'], .field li:not(.waiting):hover { background: var(--soft); }
+.field li.waiting { font-weight: 400; color: var(--muted); cursor: default; }
+.switch { display: grid; grid-template-columns: 1fr 1fr; padding: 4px; border-radius: var(--round); background: var(--switch); }
+.switch button { min-height: 44px; border: 0; border-radius: 11px; background: none; font-weight: 600; }
+.switch [aria-pressed='true'] { background: var(--main); color: var(--on-main); }
+
+/* Arrived */
+#arrived-at { color: var(--muted); }
+#arrived .box { padding: 16px; }
+#arrived-bars p { margin-top: 14px; font-size: 14px; }
+#arrived-bars i { display: block; height: 11px; min-width: 11px; border-radius: 6px; background: var(--route); }
+#arrived-bars .rival { background: var(--fast); }
+#arrived-bars span { display: block; margin-top: 3px; }
+#arrived .pair strong { display: block; font-size: 25px; line-height: 1.2; }
+#arrived .pair span { font-size: 14px; color: var(--muted); }
+.three { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.three button { min-height: 48px; border: 1px solid var(--line); border-radius: var(--round); background: var(--panel); font-weight: 600; }
+.three [aria-pressed='true'] { border: 2px solid var(--route-text); background: var(--route-tint); color: var(--route-text); }
+#save-trip { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 0 16px; border: 1px solid var(--line); border-radius: var(--round); background: var(--panel); font-weight: 700; }
+#save-trip .icon { color: var(--route-text); }
+#save-trip[aria-pressed='true'] .icon { fill: var(--route-tint); }
+
+/* Trips */
+#trips .box { padding: 16px; }
+#week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; margin-top: 14px; }
+#week li { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px; height: 128px; font-size: 14px; }
+#week i { width: 100%; max-width: 32px; border-radius: 6px; background: var(--route); }
+#week .none { border-radius: 2px; background: var(--line); }
+#week span { color: var(--muted); }
+#recent img { width: 52px; height: auto; }
+#recent .row { grid-template-columns: 52px 1fr; }

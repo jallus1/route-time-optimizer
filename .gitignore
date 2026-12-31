@@ -1,0 +1,11 @@
+node_modules/
+.claude/
+
+# Keys and passwords. Never upload these.
+keys.local.js
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+secrets.*

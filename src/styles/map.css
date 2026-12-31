@@ -1,0 +1,62 @@
+/* The map, and the buttons, pins and labels on it. */
+#map { position: fixed; inset: 0; }
+body[data-screen='pick'] #map canvas { cursor: crosshair; }
+.maplibregl-ctrl-attrib, .maplibregl-ctrl-scale { color: var(--ink); }
+
+/* Buttons on the map */
+#tools { position: fixed; z-index: 1; top: 20px; right: 20px; display: flex; gap: 10px; }
+#tools button { display: flex; align-items: center; justify-content: center; gap: 8px; width: 50px; height: 50px; padding: 0; border: 0; border-radius: var(--round); background: var(--panel); font-weight: 700; box-shadow: var(--shadow); }
+#tools [aria-pressed='true'] { background: var(--main); color: var(--on-main); }
+#tools #recentre { width: auto; padding: 0 18px; background: var(--main); color: var(--on-main); }
+#tools #locate[aria-pressed='true'] { background: var(--panel); color: var(--here); }
+body:not(.navigating) #mute, body.navigating :is(#layers, #locate) { display: none; }
+
+/* The Map menu */
+#map-picker { inset: 82px 20px auto auto; width: min(360px, calc(100vw - 24px)); margin: 0; padding: 18px; border: 0; border-radius: 20px; background: var(--panel); color: var(--ink); box-shadow: var(--shadow); }
+#map-picker::backdrop { background: rgb(20 35 63 / .3); }
+#map-picker h2 { margin-bottom: 10px; }
+.looks { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 18px; }
+.looks button { padding: 0; border: 0; background: none; color: inherit; font-size: 14px; }
+.looks button[hidden] { display: none; }
+.looks svg { display: block; width: 100%; margin-bottom: 6px; border-radius: 14px; box-shadow: 0 0 0 1px rgb(0 0 0 / .14); }
+.looks [aria-pressed='true'] { color: var(--main); font-weight: 600; }
+.looks [aria-pressed='true'] svg { box-shadow: 0 0 0 3px var(--main); }
+#traffic-option { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; }
+#legend { display: flex; gap: 12px; font-size: 14px; }
+#legend span::before { content: ''; display: inline-block; width: 14px; height: 6px; margin-right: 5px; border-radius: 3px; vertical-align: 2px; background: var(--clear); }
+#legend .slow::before { background: var(--slow); }
+#legend .jam::before { background: var(--jam); }
+#key-form { display: grid; gap: 8px; }
+#key-form label { font-weight: 600; }
+.key-row { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+.key-row input { min-width: 0; min-height: 46px; padding: 0 12px; border: 1px solid var(--line); border-radius: 12px; font-size: 16px; }
+.key-row button { padding: 0 18px; border: 0; border-radius: 12px; background: var(--main); color: var(--on-main); font-weight: 700; }
+#forget-key { min-height: 44px; padding: 0; border: 0; background: none; color: var(--error); font-weight: 600; }
+
+/* Pins and route labels */
+.pin { z-index: 1; cursor: grab; display: grid; place-items: center; width: 32px; height: 32px; border: 2.5px solid #fff; border-radius: 50%; background: var(--start); color: #fff; box-shadow: 0 1px 6px rgb(0 0 0 / .35); }
+.pin.end { background: var(--arrival); }
+.pin .icon { width: 17px; height: 17px; }
+.pin span { position: absolute; top: calc(100% + 3px); padding: 0 7px; border-radius: 7px; background: var(--panel); color: var(--start); font: 700 14px/1.4 var(--font); }
+.pin.end span { color: var(--arrival); }
+.pin::after { content: ''; position: absolute; inset: -10px; border-radius: 50%; } /* easier to grab */
+.tag { padding: 6px 13px; border: 0; border-radius: 14px; background: var(--panel); text-align: left; font: 400 14px/1.25 var(--font); box-shadow: var(--shadow); }
+.tag strong { display: block; font-size: 17px; }
+.tag[aria-pressed='true'] { z-index: 2; background: var(--unknown); color: #fff; }
+.tag:is(.easy, .best)[aria-pressed='true'] { background: var(--route-text); }
+.tag:is(.fast, .next)[aria-pressed='true'] { background: var(--fast); }
+
+/* The bike or car. --lean comes from riding-view.js while it turns. */
+.vehicle { display: grid; place-items: center; width: 112px; height: 112px; pointer-events: none; }
+.vehicle img { grid-area: 1 / 1; max-width: none; }
+.vehicle .top { width: 80px; transform: perspective(240px) rotateY(var(--lean, 0deg)); }
+.vehicle .behind { display: none; height: 108px; transform-origin: 50% 92%; transform: rotate(var(--lean, 0deg)); }
+.vehicle.car .top { width: 76px; }
+.vehicle.car .behind { height: 104px; }
+.vehicle.from-behind .top { display: none; }
+.vehicle.from-behind .behind { display: block; }
+
+/* My location, before a ride. Its beam shows only while moving. */
+.here { width: 22px; height: 22px; border: 3px solid #fff; border-radius: 50%; background: var(--here); box-shadow: 0 1px 6px rgb(0 0 0 / .4); pointer-events: none; }
+.here i { position: absolute; left: 50%; bottom: 100%; width: 44px; height: 34px; margin-left: -22px; background: linear-gradient(to top, rgb(26 115 232 / .55), rgb(26 115 232 / 0)); clip-path: polygon(36% 100%, 64% 100%, 100% 0, 0 0); opacity: 0; }
+.here.moving i { opacity: 1; }
