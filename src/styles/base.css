@@ -35,6 +35,12 @@ ol { padding: 0; list-style: none; }
 .row > .icon:first-child { color: var(--route-text); }
 .empty { padding: 16px; color: var(--muted); }
 
+/* What is wrong, and what to do about it */
+.warning { position: relative; padding: 11px 14px 11px 46px; border-radius: var(--round); background: var(--error-tint); color: var(--ink); }
+.warning::before { content: '!'; position: absolute; left: 14px; top: 12px; width: 20px; height: 20px; border-radius: 50%; background: var(--error); color: #fff; font: 700 14px/20px var(--font); text-align: center; }
+.warning strong { display: block; color: var(--error); }
+.warning button { display: block; min-height: 44px; margin-top: 8px; padding: 0 16px; border: 0; border-radius: 12px; background: var(--error); color: #fff; font-weight: 700; }
+
 /* The round start and end marks */
 .dot { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--start); color: #fff; }
 .dot.end { background: var(--arrival); }

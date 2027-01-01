@@ -33,6 +33,7 @@ body:is([data-screen='route'], [data-screen='pick']) #panel { bottom: auto; max-
 .card span { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--muted); }
 .card i { grid-column: 1 / -1; height: 7px; min-width: 12px; border-radius: 4px; background: var(--mark); }
 .card small { grid-column: 1 / -1; font-size: 14px; color: var(--muted); }
+#cards-title { margin: 0 0 -6px; font-size: 16px; }
 #saving:empty { display: none; }
 
 /* The whole trip as one bar, coloured by traffic */

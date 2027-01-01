@@ -1,5 +1,5 @@
 // The New route screen: its Start and End fields, and the buttons under them.
-import { $, press, setStatus } from '../../core/dom.js';
+import { $, press, setStatus, warn } from '../../core/dom.js';
 import { go, stacked, whenOpened } from '../../core/screens.js';
 import { state } from '../../core/state.js';
 import { saveSettings } from '../../core/storage.js';
@@ -35,7 +35,7 @@ export function setPlace(end, place, sameTrip = false) {
   state[end] = place;
   state.typed[end] = '';
   drawPlaces();
-  if (end === 'adding') return setStatus('');
+  if (end === 'adding') return setStatus(place?.approx ? `“${place.approx}” was not found exactly. Tap Pick on map to set its exact spot.` : '');
   if (!sameTrip) setVehicle(null);
   forgetRoutes();
   if (state.screen === 'route') return refresh();
@@ -48,20 +48,24 @@ export function setPlace(end, place, sameTrip = false) {
 function find() {
   if (state.from && state.to) return go('route');
   waiting = true; // the last field may still be looking for its address
-  if (!Object.values(state.typed).some(Boolean)) setStatus(`Choose where you ${state.from ? 'are going' : 'start'}.`, true);
+  if (!Object.values(state.typed).some(Boolean)) warn(`Choose where you ${state.from ? 'are going' : 'start'}`, `Type a place in ${state.from ? 'End' : 'Start'}, or use Pick on map.`);
 }
 
 export function setupPlaceFields() {
   $('#places').onsubmit = (event) => event.preventDefault();
   $('#find').onclick = find;
   $('#edit').onclick = () => go('search');
-  $('#use-location').onclick = () => useMyLocation(state.field);
+  $('#use-location').onclick = () => {
+    document.activeElement?.blur(); // iPhones leave the field open
+    useMyLocation('from'); // always the start. The swap button makes it the end
+  };
   document.querySelectorAll('[data-pick]').forEach((button) => { button.onclick = () => setPicking(state.field); });
   $('#swap').onclick = () => {
     [state.from, state.to] = [state.to, state.from];
     [state.typed.from, state.typed.to] = [state.typed.to, state.typed.from];
     drawPlaces();
     forgetRoutes();
+    setStatus(placeHint()); // it names the start or end pin
   };
   for (const end of ['from', 'to', 'adding']) {
     $(`#${end}`).addEventListener('focus', () => { state.field = end; waiting = false; });

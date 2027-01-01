@@ -30,8 +30,7 @@ export function drawMap() {
   });
   const others = state.routes
     .map((r, index) => ({ ...line(r.coords), properties: { index, kind: r.kind } }))
-    .filter((_, index) => index !== state.selected)
-    .sort((a, b) => isMain(a.properties) - isMain(b.properties)); // the main ones on top
+    .filter(({ properties }) => isMain(properties) && properties.index !== state.selected); // only routes with a card
   map.getSource('others').setData(collection(state.nav ? [] : others));
   const drawn = (coords) => ({ ...line(coords), properties: { kind: route.kind } });
   map.getSource('best').setData(collection(route ? [drawn(route.coords)] : []));

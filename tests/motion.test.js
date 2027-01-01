@@ -92,3 +92,12 @@ test('slides to the real position after leaving the route', () => {
   for (let ms = 40; ms <= 4000; ms += 20) motion.step(ms, 0.02);
   assert.ok(metresBetween(away, motion.at) < 1);
 });
+
+test('takes a much clearer position, even while standing still', () => {
+  const rough = readFix(report(78.4, 17.4, 0, { accuracy: 600 }), null);
+  const clear = readFix(report(78.402, 17.4, 5000, { accuracy: 10, speed: 0 }), rough); // about 210 m away, inside the rough circle
+  assert.deepEqual(clear.at, [78.402, 17.4]);
+  assert.equal(clear.heading, null);
+  const still = readFix(report(78.40202, 17.4, 6000, { accuracy: 5, speed: 0 }), clear); // both are clear, so it does not fidget
+  assert.deepEqual(still.at, [78.402, 17.4]);
+});

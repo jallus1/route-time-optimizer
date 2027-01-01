@@ -1,11 +1,12 @@
 // The list that drops down while you type a place.
-import { $, node, setStatus } from '../../core/dom.js';
+import { $, node, setStatus, warn } from '../../core/dom.js';
 import { coordinateName } from '../../core/format.js';
 import { parseCoordinates } from '../../core/links.js';
 import { state } from '../../core/state.js';
 import { savedPlaces } from '../../core/storage.js';
-import { bestMatch, findPlaces } from '../../services/place-search.service.js';
+import { bestMatch, findPlaces } from '../../services/search.service.js';
 import { map } from '../map/map.js';
+import { openKeys, showProblem } from '../map/map-picker.js';
 import { setPicking } from './pick-place.js';
 import { setPlace } from './place-fields.js';
 import { withPosition } from './saved-places.js';
@@ -13,6 +14,9 @@ import { withPosition } from './saved-places.js';
 const TYPING_PAUSE_MS = 400;
 
 const PICK = { name: 'Pick it on the map', detail: 'Tap the exact spot', pick: true };
+
+// A problem is the first line of the list. Tapping it opens the keys, or searches again.
+const problemRow = (problem) => ({ name: problem.message, detail: problem.key ? 'Tap here to fix it.' : problem.advice ?? '', problem });
 
 const saved = (text) => savedPlaces()
   .filter((place) => place.name.toLowerCase().includes(text.toLowerCase()))
@@ -48,10 +52,12 @@ function placeSearch(end) {
     if (options[index]) input.setAttribute('aria-activedescendant', `${end}-option-${index}`);
   };
   const choose = async (place) => {
+    if (place.problem && !place.problem.key) return search();
     stop();
     close();
     chosen = true;
     input.blur();
+    if (place.problem) return openKeys();
     if (place.pick) return setPicking(end);
     const found = place.saved ? await withPosition(place) : place;
     if (found) setPlace(end, { ...found, guess: false }); // chosen by hand
@@ -59,7 +65,7 @@ function placeSearch(end) {
   const show = (places, message) => {
     options = places;
     list.replaceChildren(...places.map((place, index) => {
-      const item = node('li', '', place.name);
+      const item = node('li', place.problem ? 'warning' : '', place.name);
       item.id = `${end}-option-${index}`;
       item.setAttribute('role', 'option');
       if (place.detail) item.append(node('small', '', place.detail));
@@ -70,7 +76,7 @@ function placeSearch(end) {
     if (message) list.append(node('li', 'waiting', message));
     list.hidden = false;
     input.setAttribute('aria-expanded', 'true');
-    highlight(places.length ? 0 : -1);
+    highlight(places.findIndex(({ problem }) => !problem));
   };
 
   const search = () => {
@@ -86,17 +92,17 @@ function placeSearch(end) {
     const result = new Promise((resolve) => {
       timer = setTimeout(async () => {
         const found = await findPlaces(text, searchNear(end), signal).catch(() => null);
-        if (signal.aborted) return;
+        if (!found) return; // stopped, because something else was typed
         resolve(found);
         if (document.activeElement !== input) return;
-        if (!found) return show([...matches, { ...PICK, detail: 'The search is not answering right now. Tap the spot instead.' }]);
-        const { exact, areas, similar } = found;
+        const { exact, areas, similar, note, problem } = found;
+        const known = exact.length || matches.length || problem;
         show([
-          ...matches, ...exact,
+          ...(problem ? [problemRow(problem)] : []), ...matches, ...exact,
           ...areas.map((place) => ({ ...place, detail: `Area only. You can then drag the pin to the exact spot. ${place.detail}` })),
           ...similar.map((place) => ({ ...place, detail: `Similar name. ${place.detail}` })),
-          { ...PICK, detail: exact.length || matches.length ? PICK.detail : `“${text}” was not found. Tap its exact spot instead.` },
-        ]);
+          { ...PICK, detail: known ? PICK.detail : `“${text}” was not found. Tap its exact spot instead.` },
+        ], note);
       }, TYPING_PAUSE_MS);
     });
     looking = { text, result };
@@ -110,9 +116,10 @@ function placeSearch(end) {
     // Something else was typed, picked or swapped in the meantime.
     if (looking !== mine || document.activeElement === input || state[end] !== before || (!before && state.typed[end] !== text)) return;
     looking = null;
-    const best = found && bestMatch(found);
-    if (best) setPlace(end, best);
-    else notFound();
+    const best = bestMatch(found);
+    if (!best) return notFound(found.problem);
+    setPlace(end, best);
+    if (found.problem && state.screen !== 'route') showProblem(found.problem); // found by the backup
   };
 
   input.onfocus = () => {
@@ -131,10 +138,10 @@ function placeSearch(end) {
     if (!unfinished) return stop();
     const at = parseCoordinates(text);
     if (at) return setPlace(end, { name: coordinateName(at), at });
-    const notFound = () => {
+    const notFound = (problem) => {
       state.typed[end] = place ? '' : text;
-      setStatus(place ? `Still using ${place.name}. To change it, choose a place from the list.`
-        : `“${text}” was not found. Choose a place from the list, or pick it on the map.`, true);
+      if (problem) return showProblem(problem, () => input.focus()); // which searches again
+      warn(`“${text}” was not found`, place ? `Still using ${place.name}. To change it, choose a place from the list.` : 'Choose a place from the list, or pick it on the map.');
     };
     if (!document.hasFocus()) return stop(); // only switched to another window: the search starts again on return
     if (looking?.text !== text) return notFound();

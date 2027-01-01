@@ -1,5 +1,5 @@
 // Start ride: live GPS navigation, rerouting and arrival.
-import { $, setStatus } from '../../core/dom.js';
+import { $, setStatus, warn } from '../../core/dom.js';
 import { formatKm, formatLength, formatMinutes } from '../../core/format.js';
 import { metresBetween, thinLine } from '../../core/geometry.js';
 import { go, measure } from '../../core/screens.js';
@@ -39,7 +39,7 @@ function followRoute(nav, route) {
 }
 
 function startNavigation() {
-  if (!('geolocation' in navigator)) return setStatus('This browser has no GPS support.', true);
+  if (!('geolocation' in navigator)) return warn('This browser cannot find your location', 'Open the app in Chrome on your phone.');
   const nav = state.nav = { follow: true, fresh: true, nextReroute: 0, motion: new Motion(), metres: 0, request: new AbortController() };
   state.request?.abort(); // no late results during a ride
   setStatus('');
@@ -103,7 +103,7 @@ function onPositionError(nav, error) {
   if (state.nav !== nav) return;
   if (error.code === error.PERMISSION_DENIED) {
     stopRide();
-    setStatus('Location is blocked. Allow location for this site in your browser settings, then start again.', true);
+    warn('Location is blocked', 'Allow location for this site in your browser settings, then start again.');
   } else {
     drawSign('place', 'No GPS signal', 'Move to an open area. Navigation continues when the signal returns.');
   }
@@ -143,6 +143,7 @@ function onPosition(nav, position) {
     nav.slack = match.distance > 45 ? match.distance : 0;
     nav.started = { time: fix.time, along: match.along };
     nav.began ??= fix.time;
+    nav.skipped ??= match.along; // metres of the route that were already behind you at the start
   } else if (match.distance > limit || match.wrongWay) {
     // Off the route, or on it but heading the wrong way. Wait for a few reports first, since one can be a GPS glitch.
     nav.offCount++;
@@ -229,7 +230,7 @@ function arrive(nav, time) {
     from, to: state.to, vehicle: state.vehicle, kind, line,
     km: (nav.metres + tracker.along - started.along) / 1000,
     seconds: (time - nav.began) / 1000,
-    rival: nav.rival && { km: nav.rival.km, name: nav.rival.name },
+    rival: nav.rival && { km: Math.max(0, nav.rival.km - nav.skipped / 1000), name: nav.rival.name }, // compared over the part you rode
     rivalLine: nav.rival?.line ?? null,
   }));
 }

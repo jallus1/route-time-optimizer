@@ -24,7 +24,8 @@ export function readFix({ coords, timestamp }, last) {
     speed = seconds > 0 && away > wobble ? metresBetween(last.raw, at) / seconds : 0;
     if (speed > FASTEST) speed = last.speed; // the GPS jumped, not the vehicle
   }
-  if (last && speed < SLOWEST && away < Math.max(10, coords.accuracy)) {
+  const clearer = last?.sure > 20 && coords.accuracy < last.sure * 0.7; // the first position is often rough
+  if (last && !clearer && speed < SLOWEST && away < Math.max(10, coords.accuracy)) {
     return { ...last, raw: at, accuracy: coords.accuracy, speed: 0, heading: null, time: timestamp };
   }
   const base = last?.base ?? at; // where the direction is measured from
@@ -33,7 +34,7 @@ export function readFix({ coords, timestamp }, last) {
   let heading = null;
   if (moving && Number.isFinite(coords.heading)) heading = coords.heading;
   else if (moving) heading = far ? bearingBetween(base, at) : last?.heading ?? null;
-  return { at, raw: at, accuracy: coords.accuracy, speed, heading, time: timestamp, base: far ? at : base };
+  return { at, sure: coords.accuracy, raw: at, accuracy: coords.accuracy, speed, heading, time: timestamp, base: far ? at : base };
 }
 
 // Where to draw the vehicle at each moment. Between reports it keeps going at the last known speed,

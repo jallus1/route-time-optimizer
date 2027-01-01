@@ -5,6 +5,7 @@ import { $, icon, node } from '../../core/dom.js';
 import { stacked } from '../../core/screens.js';
 import { state } from '../../core/state.js';
 import { paintMap } from './map-colours.js';
+import { hasOla } from '../../services/ola-search.service.js';
 import { hasSatellite, satelliteTiles } from '../../services/satellite.service.js';
 import { hasTraffic, trafficTiles } from '../../services/traffic.service.js';
 
@@ -40,7 +41,7 @@ export const map = new maplibregl.Map({
 // The map style names some small icons it does not include. Leave those blank.
 map.setMissingStyleImageResolver((id) => { map.addImage(id, { width: 1, height: 1, data: new Uint8Array(4) }); });
 
-map.addControl(new maplibregl.AttributionControl({ compact: true }), stacked.matches ? 'bottom-left' : 'bottom-right');
+map.addControl(new maplibregl.AttributionControl({ compact: true, customAttribution: hasOla ? 'Address search by Ola Maps' : undefined }), stacked.matches ? 'bottom-left' : 'bottom-right');
 map.addControl(new maplibregl.ScaleControl(), 'bottom-right');
 map.addControl(new maplibregl.NavigationControl(), 'bottom-right');
 

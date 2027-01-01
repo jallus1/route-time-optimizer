@@ -12,7 +12,7 @@ body[data-screen='pick'] #map canvas { cursor: crosshair; }
 body:not(.navigating) #mute, body.navigating :is(#layers, #locate) { display: none; }
 
 /* The Map menu */
-#map-picker { inset: 82px 20px auto auto; width: min(360px, calc(100vw - 24px)); margin: 0; padding: 18px; border: 0; border-radius: 20px; background: var(--panel); color: var(--ink); box-shadow: var(--shadow); }
+#map-picker { inset: 82px 20px auto auto; width: min(360px, calc(100vw - 24px)); max-height: calc(100dvh - 104px); margin: 0; padding: 18px; overflow-y: auto; border: 0; border-radius: 20px; background: var(--panel); color: var(--ink); box-shadow: var(--shadow); }
 #map-picker::backdrop { background: rgb(20 35 63 / .3); }
 #map-picker h2 { margin-bottom: 10px; }
 .looks { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 18px; }
@@ -26,12 +26,12 @@ body:not(.navigating) #mute, body.navigating :is(#layers, #locate) { display: no
 #legend span::before { content: ''; display: inline-block; width: 14px; height: 6px; margin-right: 5px; border-radius: 3px; vertical-align: 2px; background: var(--clear); }
 #legend .slow::before { background: var(--slow); }
 #legend .jam::before { background: var(--jam); }
-#key-form { display: grid; gap: 8px; }
-#key-form label { font-weight: 600; }
+.key-form { display: grid; gap: 8px; margin-top: 14px; }
+.key-form label { font-weight: 600; }
 .key-row { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
 .key-row input { min-width: 0; min-height: 46px; padding: 0 12px; border: 1px solid var(--line); border-radius: 12px; font-size: 16px; }
 .key-row button { padding: 0 18px; border: 0; border-radius: 12px; background: var(--main); color: var(--on-main); font-weight: 700; }
-#forget-key { min-height: 44px; padding: 0; border: 0; background: none; color: var(--error); font-weight: 600; }
+.key-row button:disabled { opacity: .6; cursor: default; }
 
 /* Pins and route labels */
 .pin { z-index: 1; cursor: grab; display: grid; place-items: center; width: 32px; height: 32px; border: 2.5px solid #fff; border-radius: 50%; background: var(--start); color: #fff; box-shadow: 0 1px 6px rgb(0 0 0 / .35); }

@@ -7,7 +7,7 @@ export const sound = (text) => words(text).join(' ').replace(/([bcdgjkpst])h/g, 
 
 export const STATES = /^(india|telangana|andhra pradesh|andhra|karnataka|maharashtra|tamil nadu|tamilnadu|kerala|goa|odisha|orissa|chhattisgarh|gujarat|rajasthan|punjab|haryana|bihar|jharkhand|assam|uttarakhand|uttar pradesh|madhya pradesh|himachal pradesh|west bengal|ts|tg|ap|tn|ka|mh)$/i;
 
-export const WIDE = new Set(['hyderabad', 'telangana', 'india', 'near', 'the', 'road', 'rd', 'street', 'opposite', 'opp']);
+const WIDE = new Set(['hyderabad', 'telangana', 'india', 'near', 'the', 'road', 'rd', 'street', 'opposite', 'opp']);
 
 // One slip in a long word: "Jubliee" and "Jubilee", "Arasavalli" and "Arasavilli". Short names differ by one letter too often.
 export function isClose(a, b) {
@@ -46,18 +46,12 @@ export function compareNames(typed, name, ignore = new Set()) {
   return { wanted, missing, distance: missing.length * 3 + extra + before + other };
 }
 
-// "Skyview 10" and "The Sky View 10" are the same name, but "Skyview 1" and "Skyview 10" are not.
-export function isSameName(typed, name) {
-  const numbers = (list) => list.filter((word) => /\d/.test(word));
-  if (!numbers(typed).every((number) => name.includes(number))) return false;
-  // Words must match fully, because "Sarika" and "Sarikam" are different names. Only an "s" at the end may differ,
-  // and the last word may be half typed.
-  const plain = (word) => sound(word).replace(/s$/, '');
-  if (typed.every((word, i) => WIDE.has(word) || name.some((other) => plain(other) === plain(word) || (i > 0 && i === typed.length - 1 && other.startsWith(word))))) return true;
-  if (name.length > 1 && name[0] === typed[0] && name.every((word) => typed.includes(word))) return true;
-  const joined = typed.join('');
-  return joined.length > 5 && name.join('').includes(joined);
-}
+// "Plot 12", "H.No 8-2-293", "Flat No. 302" or just "8-2-293/A", and not "Skyview 20" or "Road No 36".
+export const isHouseNumber = (part) => /^(?:(?:plot|flat|house|door|villa|unit|shop|[hd]\.?)[\s.]*(?:no|number|#)?|no|#)[\s.:#-]*\d[\w/-]*$/i.test(part.trim())
+  || /^\d[\d/-]*[a-z]?(?:\/[a-z\d]+)*$/i.test(part.trim());
+
+// "Raidurg Metro Station" and "Raidurg Metro" give "Raidurg". Other stations, such as the police, give null.
+export const stationName = (text) => text.trim().match(/^(.{3,}?)\s+(?:metro|railway|rail|train)(?:\s+(?:railway|rail|train))?(?:\s+station)?$/i)?.[1] ?? null;
 
 // "Skyview 20, Gachibowli" gives "Skyview": the group of buildings that number 20 belongs to.
 export function nameWithoutNumber(query) {

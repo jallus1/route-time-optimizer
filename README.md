@@ -33,7 +33,7 @@ route-time-optimizer/
 ├── src/
 │   ├── main.js                Starts the app. Read this first
 │   ├── config.js              Settings. No keys in here
-│   ├── keys.local.js          Your key, on your PC only. Never on GitHub
+│   ├── keys.local.js          Your keys, on your PC only. Never on GitHub
 │   │
 │   ├── features/              One folder for each thing you see
 │   │   ├── places/            Search, start and end, saved places, pick on map
@@ -44,10 +44,12 @@ route-time-optimizer/
 │   │   └── trips/             Finished trips, the week, your regular trip
 │   │
 │   ├── services/              The only files that talk to other websites
+│   │   ├── ask.js                     Sends every question, and notices when something is wrong
 │   │   ├── route.service.js           Valhalla: routes, and picking easy and fast
 │   │   ├── route-check.service.js     TomTom: live times and closed roads
-│   │   ├── place-search.service.js    Photon: places by name
-│   │   ├── address-search.service.js  TomTom: buildings and addresses
+│   │   ├── search.service.js          Every address search starts here
+│   │   ├── ola-search.service.js      Ola Maps: addresses in India
+│   │   ├── place-search.service.js    Photon: the backup search
 │   │   ├── satellite.service.js       TomTom: satellite photos
 │   │   └── traffic.service.js         TomTom: live traffic
 │   │
@@ -79,7 +81,8 @@ If you know Angular: `features` are like components, `services` are services, `c
 | Colours of roads, water and buildings | `src/features/map/map-colours.js` |
 | Words or layout | `index.html` and `src/styles/` |
 | Which servers are used, or the second map language | `src/config.js` |
-| How places are searched | `src/services/place-search.service.js` |
+| How places are searched | `src/services/search.service.js`, then `ola-search.service.js` |
+| The warnings about keys, limits and no internet | `src/core/problems.js` |
 | City names and their other spellings | `src/core/cities.js` |
 | How the easy and fast routes are chosen | `src/services/route.service.js` |
 | Bike speed, and roads closed to bikes | `src/core/road-times.js` |
@@ -89,18 +92,23 @@ If you know Angular: `features` are like components, `services` are services, `c
 | How the bike and car move | `src/features/navigation/motion.js` and `riding-view.js` |
 | The bike and car pictures | `assets/vehicles/` (keep the same file names) |
 
-## The TomTom key
+## The keys
 
-The app works without a key. A free [TomTom](https://docs.tomtom.com/pricing) key adds live traffic, better address search and satellite photos.
+The app works without keys. Two free ones make it better:
 
-The key is **never in this repository**. It lives in one of two places:
+- **[Ola Maps](https://maps.olakrutrim.com):** better address search in India. In Ola's console, limit the key to your own website address.
+- **[TomTom](https://my.tomtom.com/keys):** live traffic and satellite photos.
 
-- **On any phone or PC:** open the app's Map menu, paste the key and tap **Save**. It stays on that device.
-- **On your own PC:** in `src/keys.local.js`, as `export const TOMTOM_KEY = '…';`. Git ignores this file.
+The keys are **never in this repository**. They live in one of two places:
 
-Get a key at https://my.tomtom.com/keys. `npm test` fails if a key ever ends up in a file that goes to GitHub.
+- **On any phone or PC:** on Home, tap **Add your Ola Maps key**, paste the key and tap **Save**. The app checks the key first and says what is wrong if it does not work. It stays on that device, so do this once on each one. The box comes back only if the key stops working. To remove a key, clear the browser's data for this site.
+- **On your own PC:** in `src/keys.local.js`, as `export const OLA_KEY = '…';` and `export const TOMTOM_KEY = '…';`. Git ignores this file.
 
-TomTom's [terms](https://docs.tomtom.com/legal/terms-and-conditions) do not allow its data during turn-by-turn navigation, or keeping its answers. So traffic and satellite photos are off during a ride, and places it found are saved only as the text you typed. Read the terms before you share the app widely.
+`npm test` fails if a key ever ends up in a file that goes to GitHub.
+
+Ola Maps looks up every address. Photon, which needs no key, is the backup: it is asked only when Ola Maps does not answer or finds nothing. The list of results always says who found them. A place found by Ola Maps is saved as text and looked up again when you use it. Ola's [terms](https://maps.olakrutrim.com/legal-docs/terms-conditions-2026.pdf) ask for its name to be shown, so the map's credit has it too.
+
+TomTom's [terms](https://docs.tomtom.com/legal/terms-and-conditions) do not allow its data during turn-by-turn navigation. So traffic and satellite photos are off during a ride. Read the terms before you share the app widely.
 
 ## Put it on GitHub
 
@@ -124,7 +132,7 @@ Later changes: write a short message, **Commit to main**, then **Push origin**.
 1. Open that link in Chrome on the phone.
 2. Tap **⋮**, then **Add to Home screen** or **Install app**.
 3. Open it and allow **precise** location.
-4. For live traffic, paste the TomTom key once in the Map menu.
+4. On Home, tap **Add your Ola Maps and TomTom keys** and paste each one once.
 
 Every push to GitHub updates the phone by itself the next time the app opens online. GPS works only on secure links, so your PC's own address (`http://192.168…`) will not find you.
 
@@ -139,10 +147,10 @@ Every push to GitHub updates the phone by itself the next time the app opens onl
 - Map services give bikes the same speed as cars. The app assumes a bike averages at most 60 km/h on open roads and gets past half of any traffic delay, so in the city both times are often nearly the same.
 - Bikes are kept off the Outer Ring Road's main lanes, roads named "Expressway", and the new Khammam to Devarapalli highway (NH365BG), where reports about bikes disagree. Always follow the signs.
 - Saved places and trips stay in the browser on each device. **Copy trip link** moves one trip to another device. Anyone with that link can see both places.
-- Your start, end and position when rerouting go to the routing server. Searches go to Photon, and to TomTom when there is a key. The lettering loads from Google Fonts.
+- Your start, end and position when rerouting go to the routing server. Searches go to Ola Maps when there is a key, and to Photon when Ola Maps has no answer. The lettering loads from Google Fonts.
 
 ## Before sharing it widely
 
 Routes come from a free public [Valhalla](https://github.com/valhalla/valhalla) server that asks for at most one request per second. For more than personal use, run your own and change `VALHALLA_URL` in `src/config.js`.
 
-Map data © OpenStreetMap contributors. Map tiles by OpenFreeMap. Place search by Photon. Map display by MapLibre GL JS (licence in `assets/maplibre`).
+Map data © OpenStreetMap contributors. Map tiles by OpenFreeMap. Place search by Ola Maps and Photon. Map display by MapLibre GL JS (licence in `assets/maplibre`).

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { areaAtEnd, areaNames, isGroupName, isSameName, matchesQuery, nameWithoutNumber, sound } from '../src/core/address.js';
+import { areaAtEnd, areaNames, isGroupName, matchesQuery, nameWithoutNumber, sound, isHouseNumber, stationName } from '../src/core/address.js';
 
 test('pulls area names out of a full address, widest first', () => {
   const address = 'Rose Homes, Plot No. 25, 231, Street Number 18, Telecom Nagar, Gachibowli, Hyderabad, Telangana 500032';
@@ -25,13 +25,6 @@ test('treats different spellings of an Indian name as the same', () => {
   assert.ok(matchesQuery('kontamuru', { name: 'Konthamuru', detail: 'Andhra Pradesh' }));
 });
 
-test('does not mix up buildings with nearly the same name', () => {
-  assert.ok(!isSameName(['sarika', 'residency'], ['sri', 'sarikam', 'residency']));
-  assert.ok(isSameName(['sarika', 'residency'], ['sarika', 'residency']));
-  assert.ok(isSameName(['rose', 'apartment'], ['rose', 'apartments']));
-  assert.ok(isSameName(['rose', 'resid'], ['rose', 'residency']));
-});
-
 test('reads an address in another state', () => {
   assert.deepEqual(areaNames('Rose Homes, Lake Layout, Kontamuru, Rajamahendravaram, Andhra Pradesh 533102'), ['Rajamahendravaram', 'Kontamuru', 'Lake Layout']);
 });
@@ -48,4 +41,16 @@ test('finds the group a numbered building belongs to', () => {
   assert.equal(nameWithoutNumber('20 Main Road'), null);
   assert.ok(isGroupName('Lake view', 'The Lakeview'));
   assert.ok(!isGroupName('Lakeview', 'Lakeview Bakery'));
+});
+
+test('knows a house number from a building or road with a number', () => {
+  for (const part of ['Plot 12', 'Plot No 12', 'Flat No. 302', 'H.No 8-2-293', 'H No: 8-2-293/A', 'D.No. 5-9', 'No 14', '#204', '8-2-293/82', '12A']) assert.ok(isHouseNumber(part), part);
+  for (const part of ['Skyview 20', 'Road No 36', 'Inorbit Mall', '100 Feet Road', 'House of Cakes', 'Shoppers Stop 2']) assert.ok(!isHouseNumber(part), part);
+});
+
+test('finds the name in front of a metro or railway station', () => {
+  assert.equal(stationName('Raidurg Metro Station'), 'Raidurg');
+  assert.equal(stationName('Raidurg Metro'), 'Raidurg');
+  assert.equal(stationName('Hitec City metro railway station'), 'Hitec City');
+  for (const text of ['Raidurg Police Station', 'Majestic Bus Station', 'Metro Shoes', 'Raidurg']) assert.equal(stationName(text), null);
 });

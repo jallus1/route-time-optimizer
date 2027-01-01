@@ -15,13 +15,14 @@ import { pace, secondsFor } from './travel-time.js';
 function facts(route) {
   const list = [];
   if (route.toll && state.vehicle === 'car') list.push('Toll road');
+  if (route.noBikesKm > 0.3 && state.vehicle === 'bike') list.push('Uses a road closed to bikes');
   if (route.ringRoadKm > 0.3) list.push(`${formatKm(route.ringRoadKm)} on the ORR${state.vehicle === 'bike' ? ' service road' : ''}`);
   return list.join(', ');
 }
 
 // Bike and Car, each with its own best distance and time. They appear once a route is found.
 function drawVehicles() {
-  $('#vehicles').hidden = !state.routes.length;
+  $('#vehicles').hidden = !state.found.length;
   document.querySelectorAll('button[data-vehicle]').forEach((button) => {
     const { vehicle } = button.dataset;
     const ranked = rank(state.found, routeChoice(vehicle));
@@ -92,6 +93,7 @@ export function drawLists() {
   document.body.classList.toggle('has-route', Boolean(route));
   $('#summary').hidden = !route;
   if (!route) return showMore(false);
+  $('#cards-title').textContent = state.vehicle === 'bike' ? 'Bike routes' : 'Car routes';
   drawCards();
   drawNote(route);
   drawSteps(route);

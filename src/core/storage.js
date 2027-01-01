@@ -7,7 +7,7 @@ const write = (key, value) => {
   try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* storage is off or full */ }
 };
 
-// A place found by TomTom is kept as its search text, without its position, and is found again when used.
+// A place found by Ola Maps is kept as its search text, without its position, and is found again when used.
 const same = (a, b) => {
   if (!a || !b) return false;
   if (a.query || b.query) return a.query === b.query;

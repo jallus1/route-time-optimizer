@@ -5,6 +5,8 @@
 // so rides are guided by the free map alone: https://docs.tomtom.com/legal/terms-and-conditions
 import { TOMTOM_URL } from '../config.js';
 import { TOMTOM_KEY } from '../core/keys.js';
+import { problemWith } from '../core/problems.js';
+import { ask } from './ask.js';
 import { bikeSeconds, isNoBikes } from '../core/road-times.js';
 
 export const canCheckRoutes = Boolean(TOMTOM_KEY);
@@ -67,12 +69,12 @@ export async function checkRoute(route, from, to, signal) {
   for (const type of ['traffic', 'tollRoad', 'motorway']) url.searchParams.append('sectionType', type);
   const every = Math.ceil(route.coords.length / 3000);
   const points = route.coords.filter((_, i) => i % every === 0 || i === route.coords.length - 1);
-  const response = await fetch(url, {
+  const { ok, status, data } = await ask('tomtom', url, {
+    signal, timeout: 12000,
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ supportingPoints: points.map(([longitude, latitude]) => ({ latitude, longitude })) }),
-    signal: AbortSignal.any([AbortSignal.timeout(12000), ...(signal ? [signal] : [])]),
   });
-  if (!response.ok) throw new Error(`TomTom returned ${response.status}`);
-  return addCheck(route, (await response.json()).routes[0]);
+  if (!ok) throw problemWith('tomtom', status);
+  return addCheck(route, data.routes[0]);
 }

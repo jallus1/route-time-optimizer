@@ -23,7 +23,8 @@
   --slow: #ffc928;
   --jam: #a80f2c;
   --unknown: #a5a8b3;
-  --error: #ad2424;
+  --error: #ad2424;      /* warnings */
+  --error-tint: #fdeeec;
   --shadow: 0 2px 12px rgb(20 35 63 / .16);
   --round: 14px;
 }

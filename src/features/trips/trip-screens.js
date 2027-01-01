@@ -1,5 +1,5 @@
 // The Trips and Arrived screens, and the regular trip on Home.
-import { $, node, press, setStatus } from '../../core/dom.js';
+import { $, node, press, warn } from '../../core/dom.js';
 import { formatKm, formatMinutes } from '../../core/format.js';
 import { go, whenOpened } from '../../core/screens.js';
 import { state } from '../../core/state.js';
@@ -26,7 +26,7 @@ async function openTrip(trip) {
   setVehicle(trip.vehicle);
   if (!from) {
     go('search');
-    return setStatus('Your location is not known. Choose where you start.', true);
+    return warn('Your location is not known', 'Choose where you start.');
   }
   go('route');
 }

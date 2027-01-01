@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { bikeSeconds, mainRoads } from '../src/core/road-times.js';
-import { firstChoice, rank } from '../src/services/route.service.js';
+import { firstChoice, rank, isNewRoute } from '../src/services/route.service.js';
 
 const route = (km, seconds, lon, more = {}) => ({ km, seconds, coords: [[lon, 17.40], [lon, 17.43]], ...more });
 const kinds = (routes, options) => rank(routes, options).map((r) => [r.kind, r.km]);
@@ -57,4 +57,18 @@ test('merges near-identical routes and keeps the quicker one', () => {
 
 test('names the two main roads', () => {
   assert.equal(mainRoads([{ km: 1, name: 'ESCI Road' }, { km: 9, name: 'NH65' }, { km: 3, name: 'NH16' }, { km: 4, name: undefined }]), 'NH65 and NH16');
+});
+
+test('never gives a bike a route that was made for cars', () => {
+  const car = route(9, 800, 78.35, { carOnly: true });
+  assert.deepEqual(kinds([car, route(7, 1200, 78.37)], { vehicle: 'bike' }), [['best', 7]]);
+  assert.deepEqual(kinds([car], { vehicle: 'bike' }), []); // rather none than a wrong one
+  assert.deepEqual(kinds([car], { vehicle: 'car' }), [['best', 9]]);
+});
+
+test('a car route does not hide the same route found for a bike', () => {
+  const bike = route(7, 1200, 78.37), car = { ...bike, carOnly: true };
+  assert.equal(isNewRoute(bike, [car]), true);
+  assert.equal(isNewRoute(car, [bike]), false); // a car may use the bike's
+  assert.equal(isNewRoute(bike, [bike]), false);
 });

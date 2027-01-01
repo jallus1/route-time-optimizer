@@ -4,10 +4,13 @@
 // Finds routes. To use your own Valhalla server, change this (e.g. http://localhost:8002).
 export const VALHALLA_URL = 'https://valhalla1.openstreetmap.de';
 
-// Searches for places by name.
+// Searches for addresses in India. Used only when there is an Ola Maps key.
+export const OLA_URL = 'https://api.olamaps.io';
+
+// Searches for places by name. The backup for when Ola Maps has no answer.
 export const PLACE_SEARCH_URL = 'https://photon.komoot.io/api/';
 
-// Live traffic, satellite photos and exact addresses. Used only when there is a key.
+// Live traffic and satellite photos. Used only when there is a TomTom key.
 export const TOMTOM_URL = 'https://api.tomtom.com';
 
 // The map's roads, buildings and labels. features/map/map-colours.js sets the colours.

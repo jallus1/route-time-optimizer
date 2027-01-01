@@ -5,7 +5,7 @@ import { loadSettings, loadTrips, saveSettings, saveTrips } from '../../core/sto
 
 const KEEP = 200;
 
-// A place found by TomTom is kept as its search text only. It is found again when the trip is opened.
+// A place found by Ola Maps is kept as its search text only. It is found again when the trip is opened.
 const toKeep = ({ name, at, query }) => query ? { name, query } : { name, at };
 
 // `rival` is the route the ride is compared with, or null: { km, name }.

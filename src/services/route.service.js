@@ -2,7 +2,9 @@
 // The routes come from Valhalla, a free server. TomTom, if there is a key, adds live times and closed roads.
 import { VALHALLA_URL } from '../config.js';
 import { cumulativeMetres, decodePolyline, pointAt } from '../core/geometry.js';
+import { Problem, problemWith } from '../core/problems.js';
 import { bikeSeconds, isNoBikes, isRingRoad, mainRoads } from '../core/road-times.js';
+import { ask } from './ask.js';
 import { canCheckRoutes, checkRoute } from './route-check.service.js';
 
 const COSTING = { bike: 'motorcycle', car: 'auto' }; // the server's names for the two
@@ -87,7 +89,7 @@ const bikesAllowed = (r) => !r.carOnly && !(r.motorwayKm > 0.3) && !(r.noBikesKm
 function allowedRoutes(routes, vehicle, avoidTolls) {
   if (vehicle === 'bike') {
     const open = routes.filter(bikesAllowed);
-    return open.length ? open : routes;
+    return open.length ? open : routes.filter((r) => !r.carOnly); // never a route that was made for cars
   }
   const shortest = (list) => Math.min(...list.map((r) => r.km));
   const tollFree = routes.filter((r) => !r.toll);
@@ -103,6 +105,7 @@ export function rank(routes, { vehicle = 'car', avoidTolls = false } = {}) {
   const timed = routes.map((r) => ({ ...r, seconds: vehicle === 'bike' ? r.bikeSeconds ?? r.seconds : r.seconds }));
   const open = timed.filter((r) => !r.traffic?.closed);
   const list = dropNearDuplicates(allowedRoutes(open.length ? open : timed, vehicle, avoidTolls));
+  if (!list.length) return [];
   const fast = smallest(list, 'seconds');
   let easy = smallest(list, 'km');
   if (fast.km - easy.km < 0.1) easy = fast; // the same length, so take the quicker
@@ -126,11 +129,15 @@ const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 let lastRequest = 0;
 
+const TOO_FAR = 154; // Valhalla's own number for it
+const noRoute = () => new Problem('No route was found between these places', 'Check both pins on the map. Each one must be near a road.');
+
 async function askValhalla(from, to, costing, { options, alternates }, signal, { heading, avoid } = {}) {
   const start = lastRequest = Math.max(Date.now(), lastRequest + REQUEST_GAP_MS); // keeps its place in the queue
   await wait(start - Date.now());
   signal?.throwIfAborted();
-  const response = await fetch(`${VALHALLA_URL}/route`, {
+  const { ok, status, data } = await ask('valhalla', `${VALHALLA_URL}/route`, {
+    signal, timeout: 30000,
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
@@ -143,10 +150,9 @@ async function askValhalla(from, to, costing, { options, alternates }, signal, {
       ...(avoid ? { exclude_locations: avoid.map(([lon, lat]) => ({ lat, lon })) } : {}),
       costing, costing_options: { [costing]: options }, alternates, units: 'kilometers',
     }),
-    signal: AbortSignal.any([AbortSignal.timeout(30000), ...(signal ? [signal] : [])]),
   });
-  const data = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(data.error || `Routing server returned ${response.status}`);
+  if (status === 400) throw data?.error_code === TOO_FAR ? new Problem('These places are too far apart', 'Choose two places that are closer together.') : noRoute();
+  if (!ok) throw problemWith('valhalla', status);
   return [data.trip, ...(data.alternates ?? []).map((a) => a.trip)].map(toRoute);
 }
 
@@ -166,6 +172,9 @@ function bannedPlaces(route) {
   return pieces.flatMap(({ from, to }) => Array.from({ length: Math.floor((to - from) / gap + 0.5) }, (_, i) => pointAt(route.coords, cumulative, from + gap * (i + 0.5))));
 }
 
+// A car's route does not hide the same route found for a bike, because a bike may not use the car's.
+export const isNewRoute = (route, known) => !known.some((other) => !(other.carOnly && !route.carOnly) && isTwin(route, other) && other.km <= route.km * 1.01);
+
 const cache = new Map(); // only the free server's answers. Traffic is always asked again.
 
 // Every route between two places, for both vehicles. `show` runs as soon as there is something to see,
@@ -177,7 +186,7 @@ export async function findRoutes(from, to, signal, show = () => {}) {
   let failure = null;
 
   const add = async (found) => {
-    const fresh = dropNearDuplicates(found).filter((route) => !routes.some((other) => isTwin(route, other) && other.km <= route.km * 1.01));
+    const fresh = dropNearDuplicates(found).filter((route) => isNewRoute(route, routes));
     routes.push(...await Promise.all(fresh.map((route) => canCheckRoutes ? checkRoute(route, from, to, signal).catch(() => route) : route)));
     signal?.throwIfAborted();
     if (fresh.length) show([...routes]);
@@ -200,7 +209,7 @@ export async function findRoutes(from, to, signal, show = () => {}) {
     const avoid = [...new Map(routes.filter((r) => r.noBikesKm > 0.3).flatMap(bannedPlaces).map((at) => [at.map((n) => n.toFixed(2)).join(), at])).values()].slice(0, 50);
     if (avoid.length) await ask(ALL_QUESTIONS.length, 'motorcycle', QUESTIONS[1], avoid);
   }
-  if (!routes.length) throw failure ?? new Error('Nothing was found');
+  if (!routes.length) throw failure ?? noRoute();
   if (!failure) cache.set(key, answers);
   return routes;
 }

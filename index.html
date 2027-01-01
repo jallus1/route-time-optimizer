@@ -65,7 +65,7 @@
     </div>
     <div class="heading"><h2>Your places</h2><button type="button" id="edit-places" aria-pressed="false">Edit</button></div>
     <div class="rows" data-places></div>
-    <button type="button" id="setup" popovertarget="map-picker" hidden>Turn on live traffic and better address search</button>
+    <button type="button" id="setup" popovertarget="map-picker" hidden></button>
   </section>
 
   <section id="search" class="screen" hidden>
@@ -146,6 +146,7 @@
       <button type="button" data-vehicle="car" aria-pressed="false"><img src="assets/vehicles/car-side.png" alt="" width="90" height="50"><span>Car</span><strong></strong><small></small></button>
     </div>
     <div id="summary" hidden>
+      <h2 id="cards-title"></h2>
       <div id="cards" role="group" aria-label="Easy or fast route"></div>
       <p id="saving"></p>
       <div id="traffic-bar" hidden><div class="bar" role="img"></div><p></p></div>
@@ -223,12 +224,22 @@
     <label class="check"><input type="checkbox" id="show-traffic"> Live traffic</label>
     <p id="legend"><span class="clear">Clear</span><span class="slow">Slow</span><span class="jam">Jam</span></p>
   </div>
-  <form id="key-form">
-    <label for="key">TomTom key, for live traffic and better address search</label>
-    <div class="key-row"><input id="key" type="password" autocomplete="off" placeholder="Paste your key"><button>Save</button></div>
-    <p class="note">Kept only on this device. Free from <a href="https://my.tomtom.com/keys" target="_blank" rel="noopener">my.tomtom.com/keys</a>.</p>
-  </form>
-  <button type="button" id="forget-key" hidden>Remove my TomTom key from this device</button>
+  <section data-key="ola">
+    <form class="key-form">
+      <label for="ola-key">Ola Maps key, for better address search</label>
+      <p class="warning" role="alert" hidden></p>
+      <div class="key-row"><input id="ola-key" type="password" autocomplete="off" placeholder="Paste your key"><button>Save</button></div>
+      <p class="note">Kept only on this device. Free from <a href="https://maps.olakrutrim.com" target="_blank" rel="noopener">maps.olakrutrim.com</a>.</p>
+    </form>
+  </section>
+  <section data-key="tomtom">
+    <form class="key-form">
+      <label for="tomtom-key">TomTom key, for live traffic and satellite photos</label>
+      <p class="warning" role="alert" hidden></p>
+      <div class="key-row"><input id="tomtom-key" type="password" autocomplete="off" placeholder="Paste your key"><button>Save</button></div>
+      <p class="note">Kept only on this device. Free from <a href="https://my.tomtom.com/keys" target="_blank" rel="noopener">my.tomtom.com/keys</a>.</p>
+    </form>
+  </section>
 </div>
 
 <!-- Shown only during a ride -->

@@ -1,6 +1,6 @@
 /* The next-turn card and ride card. They replace the panel during a ride. */
 body.navigating #panel, body.navigating .maplibregl-ctrl-group, body.navigating .maplibregl-ctrl-scale { display: none; }
-body.navigating .pin:not(.end) { display: none; } /* it would cover the bike at the start */
+body.navigating :is(.pin:not(.end), .here) { display: none; } /* they would cover the bike */
 #sign {
   position: fixed; z-index: 2; top: 20px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 18px;
   width: min(560px, calc(100vw - 28px)); padding: 14px 20px;

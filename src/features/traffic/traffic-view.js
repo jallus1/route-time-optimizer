@@ -3,6 +3,7 @@ import { $, node, setStatus } from '../../core/dom.js';
 import { state } from '../../core/state.js';
 import { saveSettings } from '../../core/storage.js';
 import { collection, line, map, paint } from '../map/map.js';
+import { showProblem } from '../map/map-picker.js';
 import { Tracker } from '../navigation/tracker.js';
 import { checkTraffic, describe, hasTraffic } from '../../services/traffic.service.js';
 
@@ -43,7 +44,7 @@ export async function updateTraffic(route) {
   } catch (error) {
     if (request.signal.aborted) return;
     drawBar(null);
-    setStatus(`Traffic is unavailable. ${error.message}.`, true);
+    showProblem(error);
   }
 }
 

@@ -1,25 +1,33 @@
 // The Home screen's list of saved places, the same list on New route, and the Add a place screen.
-import { $, icon, node, setStatus } from '../../core/dom.js';
+import { $, icon, node, setStatus, warn } from '../../core/dom.js';
 import { go, whenOpened } from '../../core/screens.js';
 import { state } from '../../core/state.js';
 import { removePlace, savedPlaces, savePlace } from '../../core/storage.js';
-import { TOMTOM_KEY } from '../../core/keys.js';
-import { bestMatch, findPlaces } from '../../services/place-search.service.js';
+import { OLA_KEY, TOMTOM_KEY } from '../../core/keys.js';
+import { problemWith } from '../../core/problems.js';
+import { bestMatch, findPlaces } from '../../services/search.service.js';
 import { map } from '../map/map.js';
+import { showProblem } from '../map/map-picker.js';
 import { drawRegularTrip } from '../trips/trip-screens.js';
 import { setPlace } from './place-fields.js';
 
 let editing = false; // tapping a place removes it
 
-// A place found by TomTom was saved as its search text, so look up where it is.
+// A place found by Ola Maps was saved as its search text, so look up where it is.
 export async function withPosition(place) {
   if (place.at) return place;
   setStatus(`Looking for “${place.name}”…`);
   const { lng, lat } = map.getCenter();
-  const best = await findPlaces(place.query, [lng, lat], AbortSignal.timeout(20000)).then(bestMatch, () => null);
-  const found = best && !best.approx;
-  setStatus(found ? '' : `“${place.name}” could not be found right now. Check your internet, then try again.`, !found);
-  return found ? { ...best, name: place.name, query: place.query } : null;
+  const answer = await findPlaces(place.query, [lng, lat], AbortSignal.timeout(20000))
+    .catch(() => ({ exact: [], areas: [], similar: [], problem: problemWith('photon') })); // it took too long
+  const best = [...answer.exact, ...answer.similar].find(({ query }) => query === place.query) ?? bestMatch(answer);
+  if (best && !best.approx) {
+    setStatus('');
+    return { ...best, name: place.name, query: place.query };
+  }
+  if (answer.problem) showProblem(answer.problem);
+  else warn(`“${place.name}” was not found`, 'Search for it again, or use Pick on map.');
+  return null;
 }
 
 async function use(saved) {
@@ -63,14 +71,17 @@ export function drawSavedPlaces() {
 export function setupSavedPlaces() {
   $('#open-search').onclick = () => { go('search'); $('#to').focus(); };
   $('#edit-places').onclick = () => { editing = !editing; drawSavedPlaces(); };
-  $('#setup').hidden = Boolean(TOMTOM_KEY);
+  const missing = [!OLA_KEY && ['Ola Maps', 'better address search'], !TOMTOM_KEY && ['TomTom', 'live traffic']].filter(Boolean);
+  const list = (part) => missing.map((service) => service[part]).join(' and ');
+  $('#setup').hidden = !missing.length;
+  $('#setup').replaceChildren(`Add your ${list(0)} key${missing.length > 1 ? 's' : ''}`, node('small', '', `For ${list(1)}`));
   whenOpened('home', () => { setStatus(''); drawRegularTrip(); drawSavedPlaces(); });
 
   whenOpened('add', () => { state.field = 'adding'; setStatus(''); });
   $('#add-form').onsubmit = (event) => {
     event.preventDefault();
     const { adding } = state;
-    if (!adding) return setStatus('Choose the address first.', true);
+    if (!adding) return warn('The address is missing', 'Type it, then choose it from the list.');
     const name = $('#adding-name').value.trim() || adding.name;
     savePlace({ ...adding, name, detail: [adding.name, adding.detail].filter((part) => part && part !== name).join(', ') });
     $('#adding-name').value = '';

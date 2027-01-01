@@ -1,29 +1,38 @@
 // Finds places by name with Photon, and the nearest area when a building is not on the map.
+// Photon is free for very occasional searches only, so it is the backup for Ola Maps.
 import { PLACE_SEARCH_URL } from '../config.js';
-import { areaAtEnd, areaNames, compareNames, isGroupName, matchesQuery, nameWithoutNumber, sound, words } from '../core/address.js';
+import { areaAtEnd, areaNames, compareNames, isGroupName, isHouseNumber, matchesQuery, nameWithoutNumber, sound, stationName } from '../core/address.js';
 import { cityAtEnd, cityAtStart, cityWords } from '../core/cities.js';
 import { metresBetween } from '../core/geometry.js';
-import { findAddress, findFarAway, hasAddressSearch } from './address-search.service.js';
+import { problemWith } from '../core/problems.js';
+import { ask } from './ask.js';
 
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-// The free search is sometimes too busy to answer. TomTom takes over then, and it gets a minute's rest.
-const PATIENCE_MS = hasAddressSearch ? 3000 : 8000;
-let restUntil = 0;
+// The free search is sometimes too busy to answer.
+// It rests 15 seconds after one failure, and longer each time it fails again, up to two minutes.
+const PATIENCE_MS = 8000;
+let restUntil = 0, failures = 0;
 
-async function searchPlaces(query, near, signal, { areasOnly = false, localOnly = false } = {}) {
+async function searchPlaces(query, near, signal, { areasOnly = false, stationsOnly = false, localOnly = false } = {}) {
   const url = new URL(PLACE_SEARCH_URL);
   url.search = new URLSearchParams({ q: query, limit: 5, lon: near[0].toFixed(1), lat: near[1].toFixed(1) });
   if (areasOnly) url.searchParams.set('osm_tag', 'place');
+  if (stationsOnly) url.searchParams.set('osm_tag', 'railway:station');
   if (localOnly) url.searchParams.set('bbox', [near[0] - 0.5, near[1] - 0.5, near[0] + 0.5, near[1] + 0.5].map((n) => n.toFixed(1)).join()); // about 50 km each way
-  if (hasAddressSearch && Date.now() < restUntil) throw new Error('Place search is busy');
+  if (Date.now() < restUntil) throw problemWith('photon');
   let features;
   try {
-    const response = await fetch(url, { signal: AbortSignal.any([signal, AbortSignal.timeout(PATIENCE_MS)]) });
-    if (!response.ok) throw new Error(`Place search returned ${response.status}`);
-    ({ features } = await response.json());
+    let answer = await ask('photon', url, { signal, timeout: PATIENCE_MS });
+    if (!answer.ok) { // too many questions at once. Once more, a little later
+      await pause(1200);
+      answer = await ask('photon', url, { signal, timeout: PATIENCE_MS });
+    }
+    if (!answer.ok) throw problemWith('photon', answer.status);
+    ({ features } = answer.data);
+    failures = 0;
   } catch (error) {
-    if (!signal.aborted) restUntil = Date.now() + 60000;
+    if (!signal.aborted) restUntil = Date.now() + 15000 * 2 ** Math.min(failures++, 3);
     throw error;
   }
   return features.filter(({ properties: p }) => !p.countrycode || p.countrycode === 'IN').map(({ geometry, properties: p }) => ({
@@ -74,6 +83,18 @@ async function searchGroup(query, area, near, signal) {
   return null;
 }
 
+// "Raidurg Metro Station" is on the map as just "Raidurg", which is also a neighbourhood. So look among the stations only.
+async function findStation(text, near, signal) {
+  const name = stationName(text);
+  if (!name) return null;
+  await pause(500); // the free search service refuses quick bursts
+  const places = await searchPlaces(name, near, signal, { stationsOnly: true, localOnly: true })
+    .catch((error) => { if (signal.aborted) throw error; return []; });
+  const plain = (place) => place.name.replace(/\(.*?\)/g, '').trim(); // "Ameerpet (Red Line)"
+  const station = places.find((place) => compareNames(name, plain(place)).distance === 0);
+  return station ? { ...station, name: `${plain(station)} station`, guess: true } : null;
+}
+
 const CITY_METRES = 60000;
 
 const isRoad = ({ name }) => /\b(road|rd|street|lane|marg)$/i.test(name.trim());
@@ -112,54 +133,39 @@ async function findInCity({ city, rest }, typed, signal) {
   };
   const best = (places) => {
     const seen = [];
-    return places.map((place) => ({ ...place, guess: score(place) >= 2 })).sort((a, b) => score(a) - score(b))
+    const sorted = places.map((place) => ({ ...place, guess: score(place) >= 2 })).sort((a, b) => score(a) - score(b))
       .filter((place) => !seen.some((other) => other.name === place.name && metresBetween(other.at, place.at) < 100) && seen.push(place));
+    const [first, second] = sorted; // two places with the same name in one city: say that it is a guess
+    if (second && score(first) === score(second) && metresBetween(first.at, second.at) > 1000) first.guess = true;
+    return sorted;
   };
   const without = (places, exact) => places.filter((place) => inCity(place) && !exact.some((other) => metresBetween(place.at, other.at) < 20));
 
-  const free = (await searchPlaces(query, centre, signal).catch((error) => {
-    if (signal.aborted || !hasAddressSearch) throw error;
-    return [];
-  })).filter(inCity);
+  const free = (await searchPlaces(query, centre, signal)).filter(inCity);
   let exact = best(free.filter(isIt));
   let similar = without(free, exact);
   if (exact.length && score(exact[0]) < 2) return { exact, areas: [], similar };
 
-  let area = null;
-  if (hasAddressSearch) {
-    try {
-      const [more, local] = await Promise.all([
-        findAddress(query, centre, signal),
-        // The city's name can hide the place, because it is not in every address on the map.
-        pause(500).then(() => searchPlaces(rest, centre, signal, { localOnly: true })).catch(() => []),
-      ]);
-      signal.throwIfAborted();
-      const others = [...more.all, ...more.similar].filter(inCity);
-      const known = [...free, ...local].filter(inCity);
-      // Two separate services giving the same spot means it is the place, even under another name ("Majestic").
-      const agreed = others.filter((place) => !isRoad(place) && inSuburb(place) && known.some((other) => metresBetween(place.at, other.at) < 300 && words(sound(place.name)).some((word) => word.length > 3 && !ignore.has(word) && words(sound(other.name)).includes(word))));
-      exact = best([...known.filter(isIt), ...others.filter(isIt), ...more.exact.filter((place) => inCity(place) && inSuburb(place) && !compare(place).missing.length)]);
-      if (!exact.length) exact = agreed.slice(0, 1).map((place) => ({ ...place, guess: true }));
-      similar = [...more.similar, ...known];
-      const isArea = (place) => inCity(place) && !ignore.has(sound(place.name));
-      area = more.areas.find(isArea) ?? null;
-      if (!exact.length) { // look again, this time only around the suburb or town
-        const around = await findFarAway(query, centre, signal);
-        exact = best((around?.all ?? []).filter((place) => inCity(place) && isIt(place)));
-        similar = [...(around?.similar ?? []), ...similar];
-        if (!area && around && isArea(around.area)) ({ area } = around);
-      }
-    } catch (error) {
-      if (signal.aborted) throw error; // otherwise, such as over the monthly limit, carry on without it
-    }
+  const station = await findStation(building, centre, signal);
+  if (station) return { exact: [station], areas: [], similar };
+
+  // The city's name can hide the place, because it is not in every address on the map. So look once more without it.
+  await pause(500);
+  const local = await searchPlaces(rest, centre, signal, { localOnly: true }).catch((error) => { if (signal.aborted) throw error; return []; });
+  const known = [...free, ...local.filter((place) => inCity(place) && !free.some((other) => other.name === place.name && metresBetween(other.at, place.at) < 20))];
+  exact = best(known.filter(isIt));
+  if (!exact.length) { // the very same name, and only one in the city: the suburb was written differently
+    const same = known.filter((place) => !isRoad(place) && compare(place).wanted.length > 1 && compare(place).distance === 0);
+    if (same.length && same.every((place) => metresBetween(place.at, same[0].at) < 300)) exact = [{ ...same[0], guess: true }];
   }
-  similar = without(similar, exact);
+  similar = without(known, exact);
   if (exact.length) return { exact, areas: [], similar };
 
   // Not on the map. Use the smallest part of the address that is: a colony or suburb, or else the city.
   const parts = rest.split(',').map((part) => part.trim());
   const names = [...parts.slice(1).filter((part) => !/\d/.test(part)), parts[0].split(/\s+/)[0]].filter((name) => name.length > 3).slice(0, 3);
-  for (const name of area ? [] : names) {
+  let area = null;
+  for (const name of names) {
     await pause(500); // the free search service refuses quick bursts
     const places = await searchPlaces(name, city.at, signal, { areasOnly: true }).catch((error) => { if (signal.aborted) throw error; return []; });
     area = places.find((place) => inCity(place) && sound(place.name) === sound(name));
@@ -174,6 +180,12 @@ async function findInCity({ city, rest }, typed, signal) {
 // Everything the search box needs: exact matches, or the nearest known area when the place itself is not
 // on the map, then places that only have a similar name.
 export async function findPlaces(query, near, signal) {
+  // "Plot 12, Road No 36, Jubilee Hills": single houses are rarely on the map, so go to the road or building after it.
+  const [house, ...address] = query.split(',').map((part) => part.trim()).filter(Boolean);
+  if (address.length > 1 && isHouseNumber(house)) {
+    const { exact, areas, similar } = await findPlaces(address.join(', '), near, signal);
+    return { exact: [], areas: areas.length ? areas.map((place) => ({ ...place, approx: house })) : exact.slice(0, 1).map((place) => nearby(place, query)), similar };
+  }
   const end = cityAtEnd(query);
   if (end) return findInCity(end, query, signal);
   const found = await findAround(query, near, signal);
@@ -186,11 +198,7 @@ export async function findPlaces(query, near, signal) {
 // No known city in the text, so look around the map first.
 async function findAround(query, near, signal) {
   const seen = new Set();
-  const found = await searchPlaces(query, near, signal).catch((error) => {
-    if (error.name === 'AbortError' || !hasAddressSearch) throw error;
-    return []; // the free search is sometimes busy, and TomTom may still know the place
-  });
-  const places = found.filter((place) => {
+  const places = (await searchPlaces(query, near, signal)).filter((place) => {
     const label = `${place.name}|${place.detail}`;
     if (seen.has(label) || metresBetween(place.at, near) > 1500000) return false;
     return seen.add(label);
@@ -199,27 +207,13 @@ async function findAround(query, near, signal) {
   const town = query.includes(',') ? query.split(',').at(-1) : '';
   const exact = places.filter((place) => matchesQuery(query, place) && (!town || /\d/.test(town) || matchesQuery(town, { name: '', detail: place.detail })))
     .sort((a, b) => compareNames(query.split(',')[0], a.name).distance - compareNames(query.split(',')[0], b.name).distance);
-  let similar = places.filter((place) => !exact.includes(place));
+  const similar = places.filter((place) => !exact.includes(place));
   if (exact.length) return { exact, areas: [], similar };
+  const station = await findStation(query.split(',')[0], near, signal);
+  if (station) return { exact: [station], areas: [], similar };
   let areas = [];
-  if (hasAddressSearch && query.length > 4) {
-    try {
-      const more = await findAddress(query, near, signal);
-      if (more.exact.length) return { ...more, areas: [] };
-      areas = more.areas;
-      similar = [...more.similar, ...similar];
-      const far = areas.length ? null : await findFarAway(query, near, signal);
-      if (far?.exact.length) return { exact: far.exact, areas: [], similar: far.similar };
-      if (far) {
-        areas = [far.area];
-        similar = [...far.similar, ...similar];
-      }
-    } catch (error) {
-      if (error.name === 'AbortError') throw error; // otherwise, such as over the monthly limit, carry on without it
-    }
-  }
   try {
-    if (!areas.length) areas = await searchAreas(query, near, signal);
+    areas = await searchAreas(query, near, signal);
     const name = areas.length ? null : areaAtEnd(query);
     if (name) {
       await pause(500);
@@ -236,6 +230,3 @@ async function findAround(query, near, signal) {
   if (areas.length) similar.sort((a, b) => metresBetween(a.at, areas[0].at) - metresBetween(b.at, areas[0].at));
   return { exact, areas: areas.map((place) => nearby(place, query)), similar };
 }
-
-// What to use when nobody picks from the list. A place that only sounds similar is not safe to guess.
-export const bestMatch = ({ exact, areas }) => exact[0] ?? areas[0] ?? null;

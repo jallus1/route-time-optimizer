@@ -1,7 +1,9 @@
 // Live traffic from TomTom. Stays off until there is a key.
 import { TOMTOM_URL } from '../config.js';
 import { TOMTOM_KEY } from '../core/keys.js';
+import { problemWith } from '../core/problems.js';
 import { cumulativeMetres, pointAt } from '../core/geometry.js';
+import { ask } from './ask.js';
 
 export const hasTraffic = Boolean(TOMTOM_KEY);
 
@@ -19,15 +21,17 @@ export function levelOf({ currentSpeed, freeFlowSpeed, roadClosure }) {
   return ratio >= 0.75 ? 'clear' : ratio >= 0.35 ? 'slow' : 'jam';
 }
 
-async function askSpeed([lon, lat], signal) {
+async function askSpeed([lon, lat], signal, key = TOMTOM_KEY) {
   const url = new URL(`${TOMTOM_URL}/traffic/services/4/flowSegmentData/relative0/14/json`);
-  url.search = new URLSearchParams({ key: TOMTOM_KEY, point: `${lat.toFixed(5)},${lon.toFixed(5)}`, unit: 'kmph' });
-  const response = await fetch(url, { signal });
-  if (response.status === 403) throw new Error('TomTom did not accept the key');
-  if (response.status === 429) throw new Error('The free TomTom limit is used up for now');
+  url.search = new URLSearchParams({ key, point: `${lat.toFixed(5)},${lon.toFixed(5)}`, unit: 'kmph' });
+  const { ok, status, data } = await ask('tomtom', url, { signal, timeout: 12000 });
+  if ([401, 403, 429].includes(status)) throw problemWith('tomtom', status);
   // Any other refusal means TomTom has nothing for this road, which is common on small streets.
-  return response.ok ? (await response.json()).flowSegmentData ?? {} : {};
+  return ok ? data.flowSegmentData ?? {} : {};
 }
+
+// Tries a new key before it is saved. Gives the problem, or null when the key works.
+export const checkTomTomKey = (key) => askSpeed([78.47, 17.38], undefined, key).then(() => null, (problem) => problem);
 
 // Checks the traffic at even gaps along a route. Each check counts towards the free
 // daily limit, so there are at most 16 and the answer is kept for four minutes.
